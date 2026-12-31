@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\ToolFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -72,5 +73,20 @@ class Tool extends Model
     public function images(): HasMany
     {
         return $this->hasMany(ToolImage::class);
+    }
+
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        if ($user->role?->name === 'owner') {
+            return $query;
+        }
+
+        return $query->where(function (Builder $query) use ($user): void {
+            $query->where('status', 'approved')
+                ->orWhere(function (Builder $query) use ($user): void {
+                    $query->where('created_by', $user->id)
+                        ->whereIn('status', ['pending', 'rejected']);
+                });
+        });
     }
 }
