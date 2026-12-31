@@ -1,13 +1,47 @@
 # AI Tools Hub
 
 Internal platform where company teams share, categorize and recommend AI tools.
-`PLAN.md` holds the tasks, data model, permissions and API. Read the parts relevant to your task.
+`PLAN.md` holds the decisions, permissions, data model, API and tasks. Read the parts relevant to your task.
 
 ## Stack
 Laravel 13 (PHP 8.4), Next.js 16 (App Router, TypeScript), Node 24, MySQL 8.4, Redis 8, Nginx, Mailpit, Tailwind 4, shadcn/ui.
 
-`backend/` Laravel, `frontend/` Next.js, `docker/` container config, `compose.yaml` at the root.
-App: http://localhost:8080. Mailpit: http://localhost:8025.
+## File structure
+Target layout. Create folders as tasks need them.
+```
+.
+├── AGENTS.md
+├── PLAN.md
+├── README.md
+├── compose.yaml
+├── .env.example
+├── .gitignore
+├── docker/
+│   ├── nginx/default.conf
+│   ├── php/Dockerfile
+│   └── node/Dockerfile
+├── scripts/
+│   └── smoke-login.sh
+├── backend/
+│   ├── app/
+│   │   ├── Http/{Controllers/Api,Middleware,Requests,Resources}/
+│   │   ├── Models/
+│   │   ├── Policies/
+│   │   └── Services/        # audit log, 2FA, caching
+│   ├── bootstrap/app.php
+│   ├── database/{migrations,factories,seeders}/
+│   ├── routes/api.php
+│   └── tests/Feature/
+└── frontend/                # no src/ folder
+    ├── app/                 # routes
+    ├── components/
+    │   └── ui/              # shadcn/ui
+    └── lib/api.ts
+```
+
+## URLs
+App: http://localhost:8080. Nginx sends `/api`, `/sanctum` and `/storage` to Laravel, the rest to Next.js.
+Mailpit: http://localhost:8025.
 
 ## How to work
 - Do one task from `PLAN.md` at a time, respecting "Depends on".
@@ -19,7 +53,7 @@ App: http://localhost:8080. Mailpit: http://localhost:8025.
 - Ask before adding a dependency that the plan does not name.
 
 ## Commands
-Run PHP and Node commands inside the containers, not on the host.
+Run PHP and Node commands inside the containers. Together these are the full check.
 ```
 docker compose up -d --build
 docker compose exec php php artisan migrate:fresh --seed
@@ -29,23 +63,23 @@ docker compose exec node npx tsc --noEmit
 docker compose exec node npm run build
 ```
 `migrate:fresh` deletes all data. Use it only on the local database.
-Before running tests, confirm they use a separate test database, not the development one.
+Tests must use a separate test database.
 
 ## Conventions
-- English for UI text, code, comments and commits.
+- English for UI text, seed content, code, comments and commits.
 - Backend: FormRequest for validation, Policy for permissions, API Resource for output, thin controllers.
-- Frontend: all API calls go through `lib/api.ts`, fetched client-side.
+- Frontend: all API calls go through `lib/api.ts`, fetched client-side. No server-side fetching of authenticated data.
 - Every endpoint has a feature test, including the forbidden case.
 - Update `README.md` and `.env.example` in the same commit that changes setup or env variables.
 
 ## Security rules
 - Permissions are enforced in Laravel. Hiding a button is not protection.
 - Every tool query goes through the `visibleTo(user)` scope.
-- Never take `status`, `role_id`, `is_active` or `created_by` from input outside the endpoints that are meant to set them.
+- Never take `status`, `role_id`, `is_active` or `created_by` from input outside the endpoints meant to set them.
 - A user with 2FA is not logged in until the code is verified.
-- Never log or return passwords, 2FA codes, secrets or recovery codes.
+- Never log or return passwords, 2FA codes, secrets or recovery codes. The only exception is showing a new secret and recovery codes to their owner once, during setup.
 - No tokens in localStorage. No raw HTML in rendered markdown.
-- Never commit `.env` or real credentials. The seeded `password` accounts are for local use only.
+- Never commit `.env` or real credentials. Seeded `password` accounts are for local use only.
 
 ## Version traps
 Check the installed version instead of relying on memory.

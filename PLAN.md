@@ -4,51 +4,16 @@
 An internal web platform where company teams (owner, backend, frontend, QA, designer, PM, data scientist) add, categorize, recommend and find AI tools.
 Includes login with optional 2FA (email or Google Authenticator), user management, role-aware dashboard, tool CRUD, owner approval panel, caching and audit log.
 
-## Context
-**Stack:** Laravel 13 (PHP 8.4), Next.js 16 (App Router, TypeScript), Node 24, MySQL 8.4, Redis 8, Nginx, Mailpit, Tailwind CSS 4, shadcn/ui.
-
-**Layout:**
-```
-compose.yaml
-docker/        # nginx conf, PHP Dockerfile
-backend/       # Laravel
-frontend/      # Next.js
-README.md
-```
-
-**URL:** everything at `http://localhost:8080`. Nginx sends `/api`, `/sanctum`, `/storage` to Laravel and the rest to Next.js. Mailpit UI at `:8025`.
-
-**Commands (the standard check is all of these):**
-```
-docker compose up -d --build
-docker compose exec php php artisan migrate:fresh --seed
-docker compose exec php php artisan test
-docker compose exec node npm run lint
-docker compose exec node npx tsc --noEmit
-docker compose exec node npm run build
-```
-
-**Conventions:**
-- UI text, seed content, code, comments and commits in English.
-- Backend: FormRequest for validation, Policy for permissions, API Resource for output, thin controllers.
-- Frontend: all data is fetched client-side through one `lib/api.ts`. No server-side fetching of authenticated data.
-- Every endpoint gets a feature test, including the "forbidden" case.
-- One commit per task.
-
-**Version traps (check the installed version, do not rely on memory):**
-- Laravel 11+ has no `app/Http/Kernel.php`. Middleware is registered in `bootstrap/app.php`.
-- Next.js 16 renamed `middleware.ts` to `proxy.ts`. This project needs neither.
-- Tailwind 4 is configured in CSS, not `tailwind.config.js`.
+Stack, file structure, commands, conventions and working rules are in `AGENTS.md`.
 
 ## Decisions
 **Auth and security**
-- Sanctum SPA cookie auth with CSRF, no tokens in localStorage - safer, and one origin avoids CORS.
+- Sanctum SPA cookie auth with CSRF - one origin avoids CORS.
 - No public registration; the owner creates users (the seeder provides the first ones) - internal system.
 - Deactivate users instead of deleting them - keeps tool authorship and the audit log. A deactivated user cannot log in and loses access on the next request.
 - The last active owner cannot be deactivated or demoted.
 - 2FA is opt-in per user (env `TWO_FACTOR_REQUIRED=false`) - seeded accounts must log in with just a password.
-- A user with 2FA is NOT logged in after the password step. Only a pending user id goes in the session until the code is verified.
-- Laravel is the only authority on permissions. Frontend hiding is cosmetic.
+- After the password step, a user with 2FA has only a pending user id in the session.
 
 **Roles and permissions**
 - Each user has one role. The same `roles` table is used for tool recommendations (many-to-many).
@@ -82,7 +47,7 @@ docker compose exec node npm run build
 - Email is sent synchronously, no queue worker - login must not depend on a worker.
 - Mailpit instead of Mailhog - Mailhog is no longer maintained.
 - Uploads: jpg, png, webp only (no SVG), max 2 MB each, max 5 per tool. Stored on the public disk under random names.
-- URLs accept only http and https. Markdown is rendered with raw HTML disabled.
+- URLs accept only http and https.
 
 ## API (all under `/api`)
 ```
@@ -138,7 +103,7 @@ POST   /admin/users/{id}/reset-2fa
 
 ### T5 Role middleware and audit log
 - Goal: routes can be limited by role; changes are recorded.
-- Steps: `role:owner` middleware alias; `AuditLogger` service; log login, failed login, logout. Never log passwords, codes or secrets.
+- Steps: `role:owner` middleware alias; `AuditLogger` service; log login, failed login, logout.
 - Done when: tests show a non-owner gets 403 and log rows are written.
 - Depends on: T3
 
@@ -150,7 +115,7 @@ POST   /admin/users/{id}/reset-2fa
 
 ### T7 Tool CRUD API (review with the planner)
 - Goal: create, list, filter, view, edit, delete with the lifecycle rules.
-- Steps: ToolPolicy and a `visibleTo(user)` scope used by every query; save tool and relations in one transaction; accept `tool_links`; `status` is never taken from user input; filters grouped so an OR cannot bypass the visibility scope; audit create, update, delete.
+- Steps: ToolPolicy and the `visibleTo(user)` scope; save tool and relations in one transaction; accept `tool_links`; filters grouped so an OR cannot bypass the visibility scope; audit create, update, delete.
 - Done when: tests cover each row of the permission table, another user's pending tool returns 404 and is absent from filtered lists, and editing an approved tool resets it to pending.
 - Depends on: T6
 
@@ -200,11 +165,8 @@ POST   /admin/users/{id}/reset-2fa
 ### T15 Polish and handover
 - Goal: responsive, accessible, documented.
 - Steps: mobile menu; check 375 px width; labels, focus states, keyboard use in modals, contrast AA; dashboard "Recommended for your role"; README with setup, seeded accounts, API list, and a short note on how AI was used.
-- Done when: the standard check passes from a clean clone; manual pass on mobile width and keyboard only.
+- Done when: the full check passes from a clean clone; manual pass on mobile width and keyboard only.
 - Depends on: T13, T14
 
 ## Open questions
 None.
-
-## Escalation
-If a task fails its check twice, stop and report what was tried instead of retrying.
