@@ -39,6 +39,7 @@ class ToolResource extends JsonResource
                 'url' => $link->url,
                 'label' => $link->label,
             ])),
+            'images' => $this->whenLoaded('images', fn () => ToolImageResource::collection($this->images)),
             'created_at' => $this->created_at,
         ];
     }

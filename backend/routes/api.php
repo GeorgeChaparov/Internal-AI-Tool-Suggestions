@@ -32,4 +32,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/tools/{tool}', [ToolController::class, 'show']);
     Route::patch('/tools/{tool}', [ToolController::class, 'update']);
     Route::delete('/tools/{tool}', [ToolController::class, 'destroy']);
+    Route::post('/tools/{tool}/images', [ToolController::class, 'storeImage']);
+    Route::delete('/tools/{tool}/images/{image}', [ToolController::class, 'destroyImage']);
 });

@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Tool\StoreToolImageRequest;
 use App\Http\Requests\Tool\StoreToolRequest;
 use App\Http\Requests\Tool\UpdateToolRequest;
+use App\Http\Resources\ToolImageResource;
 use App\Http\Resources\ToolResource;
 use App\Models\Tool;
+use App\Models\ToolImage;
 use App\Services\AuditLogger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ToolController extends Controller
@@ -142,6 +146,55 @@ class ToolController extends Controller
         return response()->noContent();
     }
 
+    public function storeImage(StoreToolImageRequest $request, Tool $tool): JsonResponse
+    {
+        $this->abortUnlessVisible($request, $tool);
+        Gate::authorize('update', $tool);
+
+        $user = $request->user();
+        $isOwner = $user->role?->name === 'owner';
+        $file = $request->file('image');
+
+        $image = DB::transaction(function () use ($tool, $file, $isOwner): ToolImage {
+            $image = $tool->images()->create([
+                'path' => $file->storeAs('tools', Str::uuid().'.'.$file->guessExtension(), 'public'),
+                'original_name' => $file->getClientOriginalName(),
+                'sort_order' => (int) $tool->images()->max('sort_order') + 1,
+            ]);
+
+            if (! $isOwner && $tool->status === 'approved') {
+                $tool->update(['status' => 'pending']);
+            }
+
+            return $image;
+        });
+
+        $this->auditLogger->log(
+            'tool_image_uploaded',
+            $user,
+            $image,
+            ['path' => $image->path, 'original_name' => $image->original_name],
+            $request->ip(),
+        );
+
+        return ToolImageResource::make($image)->response()->setStatusCode(201);
+    }
+
+    public function destroyImage(Request $request, Tool $tool, ToolImage $image)
+    {
+        $this->abortUnlessVisible($request, $tool);
+        Gate::authorize('update', $tool);
+
+        abort_unless($image->tool_id === $tool->getKey(), 404);
+
+        $image->delete();
+        Storage::disk('public')->delete($image->path);
+
+        $this->auditLogger->log('tool_image_deleted', $request->user(), $image, ['path' => $image->path], $request->ip());
+
+        return response()->noContent();
+    }
+
     private function syncRelations(Tool $tool, array $data): void
     {
         $tool->categories()->sync($data['categories']);
@@ -156,7 +209,7 @@ class ToolController extends Controller
 
     private function loadRelations(Tool $tool): Tool
     {
-        return $tool->load(['categories', 'tags', 'roles', 'links', 'creator']);
+        return $tool->load(['categories', 'tags', 'roles', 'links', 'images', 'creator']);
     }
 
     private function abortUnlessVisible(Request $request, Tool $tool): void
