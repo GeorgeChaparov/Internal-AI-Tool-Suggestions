@@ -1,0 +1,46 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+compose.override.yaml
+
+# Laravel
+backend/vendor/
+backend/node_modules/
+backend/public/build/
+backend/public/hot
+backend/public/storage
+backend/storage/*.key
+backend/.phpunit.cache/
+backend/.phpunit.result.cache
+
+# Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/coverage/
+frontend/next-env.d.ts
+*.tsbuildinfo
+
+# Local data and database dumps
+docker/data/
+*.sqlite
+*.sql
+*.sql.gz
+
+# Logs, editors, OS
+*.log
+npm-debug.log*
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+
+# Local Documentation
+PROJECT_MEMORY.md
+PROJECT_CHANGES.md

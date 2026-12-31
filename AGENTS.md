@@ -1,0 +1,54 @@
+# AI Tools Hub
+
+Internal platform where company teams share, categorize and recommend AI tools.
+`PLAN.md` holds the tasks, data model, permissions and API. Read the parts relevant to your task.
+
+## Stack
+Laravel 13 (PHP 8.4), Next.js 16 (App Router, TypeScript), Node 24, MySQL 8.4, Redis 8, Nginx, Mailpit, Tailwind 4, shadcn/ui.
+
+`backend/` Laravel, `frontend/` Next.js, `docker/` container config, `compose.yaml` at the root.
+App: http://localhost:8080. Mailpit: http://localhost:8025.
+
+## How to work
+- Do one task from `PLAN.md` at a time, respecting "Depends on".
+- A task is finished only when its "Done when" check passes. Show the output.
+- If a check fails twice, stop and report what you tried.
+- Tasks marked "review with the planner": stop after the task and wait for review.
+- One commit per task, message in the form `T7: tool CRUD API`.
+- Do not change a decision in `PLAN.md` on your own. Ask first.
+- Ask before adding a dependency that the plan does not name.
+
+## Commands
+Run PHP and Node commands inside the containers, not on the host.
+```
+docker compose up -d --build
+docker compose exec php php artisan migrate:fresh --seed
+docker compose exec php php artisan test
+docker compose exec node npm run lint
+docker compose exec node npx tsc --noEmit
+docker compose exec node npm run build
+```
+`migrate:fresh` deletes all data. Use it only on the local database.
+Before running tests, confirm they use a separate test database, not the development one.
+
+## Conventions
+- English for UI text, code, comments and commits.
+- Backend: FormRequest for validation, Policy for permissions, API Resource for output, thin controllers.
+- Frontend: all API calls go through `lib/api.ts`, fetched client-side.
+- Every endpoint has a feature test, including the forbidden case.
+- Update `README.md` and `.env.example` in the same commit that changes setup or env variables.
+
+## Security rules
+- Permissions are enforced in Laravel. Hiding a button is not protection.
+- Every tool query goes through the `visibleTo(user)` scope.
+- Never take `status`, `role_id`, `is_active` or `created_by` from input outside the endpoints that are meant to set them.
+- A user with 2FA is not logged in until the code is verified.
+- Never log or return passwords, 2FA codes, secrets or recovery codes.
+- No tokens in localStorage. No raw HTML in rendered markdown.
+- Never commit `.env` or real credentials. The seeded `password` accounts are for local use only.
+
+## Version traps
+Check the installed version instead of relying on memory.
+- No `app/Http/Kernel.php`: middleware is registered in `bootstrap/app.php`.
+- Next.js 16 uses `proxy.ts` instead of `middleware.ts`. This project needs neither.
+- Tailwind 4 is configured in CSS, not in `tailwind.config.js`.
