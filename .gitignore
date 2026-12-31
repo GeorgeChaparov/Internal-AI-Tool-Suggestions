@@ -27,6 +27,7 @@ frontend/next-env.d.ts
 
 # Local data and database dumps
 docker/data/
+backend/ai_tools
 *.sqlite
 *.sql
 *.sql.gz

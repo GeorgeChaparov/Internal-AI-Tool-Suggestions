@@ -10,12 +10,9 @@ services:
     environment:
       DB_HOST: mysql
       DB_PORT: "3306"
-      DB_DATABASE: ${MYSQL_DATABASE:-ai_tools}
       DB_USERNAME: ${MYSQL_USERNAME:-ai_tools}
       DB_PASSWORD: ${MYSQL_PASSWORD:-secret}
       REDIS_HOST: redis
-      CACHE_STORE: redis
-      SESSION_DRIVER: redis
       QUEUE_CONNECTION: sync
     command:
       - sh
@@ -24,6 +21,7 @@ services:
         if [ ! -d vendor ]; then composer install --no-interaction --prefer-dist; fi;
         if [ ! -f .env ]; then cp .env.example .env; php artisan key:generate --force; fi;
         php artisan storage:link || true;
+        chown -R www-data:www-data storage;
         php-fpm
     depends_on:
       mysql:
