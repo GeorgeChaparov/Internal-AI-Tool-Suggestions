@@ -77,11 +77,13 @@ export interface ToolQueryFilters {
 
 export class ApiError extends Error {
   readonly status: number
+  readonly fields: Record<string, string[]>
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, fields?: Record<string, string[]>) {
     super(message)
     this.name = "ApiError"
     this.status = status
+    this.fields = fields ?? {}
   }
 }
 
@@ -113,7 +115,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     await ensureXsrfCookie()
     const token = xsrfToken()
     if (token) headers.set("X-XSRF-TOKEN", token)
-    if (init.body !== undefined && !headers.has("Content-Type")) {
+    if (
+      init.body !== undefined &&
+      !(init.body instanceof FormData) &&
+      !headers.has("Content-Type")
+    ) {
       headers.set("Content-Type", "application/json")
     }
   }
@@ -132,11 +138,22 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     let message = `Request failed with status ${response.status}`
     const data = (await response.json().catch(() => null)) as {
       message?: unknown
+      errors?: unknown
     } | null
     if (data && typeof data.message === "string") {
       message = data.message
     }
-    throw new ApiError(response.status, message)
+    const fields: Record<string, string[]> = {}
+    if (data && typeof data.errors === "object" && data.errors !== null) {
+      for (const [key, value] of Object.entries(data.errors)) {
+        if (Array.isArray(value)) {
+          fields[key] = value.filter(
+            (item): item is string => typeof item === "string"
+          )
+        }
+      }
+    }
+    throw new ApiError(response.status, message, fields)
   }
 
   if (response.status === 204) {
@@ -194,4 +211,83 @@ export async function apiTools(
 export async function apiTool(id: number): Promise<Tool> {
   const json = await request<{ data: Tool }>(`/tools/${id}`)
   return json.data
+}
+
+export interface ToolLinkInput {
+  type: string
+  url: string
+  label?: string | null
+}
+
+export interface ToolPayload {
+  name: string
+  url: string
+  docs_url?: string | null
+  docs_markdown?: string | null
+  description: string
+  usage: string
+  examples?: string | null
+  difficulty?: string | null
+  categories: number[]
+  roles: number[]
+  tags?: number[]
+  links?: ToolLinkInput[]
+}
+
+export async function apiCreateTool(payload: ToolPayload): Promise<Tool> {
+  const json = await request<{ data: Tool }>("/tools", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  })
+  return json.data
+}
+
+export async function apiUpdateTool(
+  id: number,
+  payload: ToolPayload
+): Promise<Tool> {
+  const json = await request<{ data: Tool }>(`/tools/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  })
+  return json.data
+}
+
+export function apiDeleteTool(id: number): Promise<void> {
+  return request<void>(`/tools/${id}`, { method: "DELETE" })
+}
+
+export async function apiCreateCategory(name: string): Promise<NamedTerm> {
+  const json = await request<{ data: NamedTerm }>("/categories", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  })
+  return json.data
+}
+
+export async function apiCreateTag(name: string): Promise<NamedTerm> {
+  const json = await request<{ data: NamedTerm }>("/tags", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  })
+  return json.data
+}
+
+export async function apiUploadToolImage(
+  toolId: number,
+  file: File
+): Promise<ToolImage> {
+  const body = new FormData()
+  body.append("image", file)
+  const json = await request<{ data: ToolImage }>(`/tools/${toolId}/images`, {
+    method: "POST",
+    body,
+  })
+  return json.data
+}
+
+export function apiDeleteToolImage(toolId: number, imageId: number): Promise<void> {
+  return request<void>(`/tools/${toolId}/images/${imageId}`, {
+    method: "DELETE",
+  })
 }

@@ -26,7 +26,7 @@ export function ToolCard({ tool }: { tool: Tool }) {
           {tool.description}
         </p>
       </CardHeader>
-      <CardContent className="flex flex-wrap gap-1">
+      <CardContent className="flex flex-1 flex-wrap content-start gap-1">
         {tool.categories.map((category) => (
           <Badge key={category.id} variant="outline">
             {category.name}

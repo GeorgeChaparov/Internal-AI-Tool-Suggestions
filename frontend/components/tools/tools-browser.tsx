@@ -1,8 +1,9 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
+import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { XIcon } from "lucide-react"
+import { PlusIcon, XIcon } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { ToolCard } from "@/components/tools/tool-card"
 import { Button } from "@/components/ui/button"
@@ -45,7 +46,7 @@ function parseFilters(searchParams: SearchParamsLike): ToolFilters {
 }
 
 const selectClassName =
-  "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+  "h-8 w-full min-w-0 cursor-pointer rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
 
 export function ToolsBrowser() {
   const { user, loading: authLoading } = useAuth()
@@ -198,13 +199,21 @@ export function ToolsBrowser() {
 
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-      <div className="mb-6 flex items-baseline justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Tools</h1>
-        {result && (
-          <p className="text-sm text-muted-foreground">
-            {result.meta.total} {result.meta.total === 1 ? "tool" : "tools"}
-          </p>
-        )}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-baseline gap-3">
+          <h1 className="text-2xl font-semibold">Tools</h1>
+          {result && (
+            <p className="text-sm text-muted-foreground">
+              {result.meta.total} {result.meta.total === 1 ? "tool" : "tools"}
+            </p>
+          )}
+        </div>
+        <Button asChild size="sm">
+          <Link href="/tools/new">
+            <PlusIcon aria-hidden />
+            Add tool
+          </Link>
+        </Button>
       </div>
 
       <div className="mb-6 grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-4">

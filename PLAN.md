@@ -44,6 +44,7 @@ Stack, file structure, commands, conventions and working rules are in `AGENTS.md
 
 **Other**
 - Redis caches the category list and tool counts, cleared on every write that affects them.
+- Laravel 13 does not unserialize cached objects by default (`cache.serializable_classes` is `false`). Every Eloquent model or collection cached in Redis must be added to the allowlist in `config/cache.php`, or reading it back fails with a 500. Tests use the array store, which does not serialize, so they do not catch this.
 - Email is sent synchronously, no queue worker - login must not depend on a worker.
 - Mailpit instead of Mailhog - Mailhog is no longer maintained.
 - Uploads: jpg, png, webp only (no SVG), max 2 MB each, max 5 per tool. Stored on the public disk under random names.

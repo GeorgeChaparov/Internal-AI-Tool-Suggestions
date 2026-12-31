@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ArrowLeftIcon, ExternalLinkIcon } from "lucide-react"
+import { ArrowLeftIcon, ExternalLinkIcon, PencilIcon, Trash2Icon } from "lucide-react"
+import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
 import { StatusBadge } from "@/components/tools/status-badge"
+import { ToolForm } from "@/components/tools/tool-form"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -14,8 +16,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
-import { ApiError, apiTool, type Tool } from "@/lib/api"
+import { ApiError, apiDeleteTool, apiTool, type Tool } from "@/lib/api"
 import { formatRole } from "@/lib/roles"
 
 function formatDifficulty(difficulty: string): string {
@@ -33,6 +43,9 @@ export function ToolDetail({ id }: { id: string }) {
     error?: boolean
   } | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  const [editOpen, setEditOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -74,15 +87,56 @@ export function ToolDetail({ id }: { id: string }) {
   const tool = !loading && response?.tool ? response.tool : null
   const notFound = !loading && response?.notFound === true
   const error = !loading && response?.error === true
+  const canManage =
+    !!tool &&
+    !!user &&
+    (user.role === "owner" || tool.author?.id === user.id)
+
+  async function handleDelete() {
+    if (!tool) return
+    setDeleting(true)
+    try {
+      await apiDeleteTool(tool.id)
+      toast.success("Tool deleted.")
+      router.push("/tools")
+    } catch (err) {
+      toast.error(
+        err instanceof ApiError ? err.message : "Could not delete the tool."
+      )
+      setDeleting(false)
+    }
+  }
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
-      <Button asChild variant="ghost" size="sm" className="mb-4 -ml-2.5">
-        <Link href="/tools">
-          <ArrowLeftIcon aria-hidden />
-          Back to tools
-        </Link>
-      </Button>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <Button asChild variant="ghost" size="sm" className="-ml-2.5">
+          <Link href="/tools">
+            <ArrowLeftIcon aria-hidden />
+            Back to tools
+          </Link>
+        </Button>
+        {canManage && tool && (
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setEditOpen(true)}
+            >
+              <PencilIcon aria-hidden />
+              Edit
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Trash2Icon aria-hidden />
+              Delete
+            </Button>
+          </div>
+        )}
+      </div>
 
       {loading ? (
         <div className="grid gap-3" aria-busy="true">
@@ -235,6 +289,56 @@ export function ToolDetail({ id }: { id: string }) {
           </Card>
         </div>
       )}
+
+      {tool && (
+        <Dialog open={editOpen} onOpenChange={setEditOpen}>
+          <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Edit tool</DialogTitle>
+              <DialogDescription>
+                Update the tool details. Changes are saved to the server.
+              </DialogDescription>
+            </DialogHeader>
+            <ToolForm
+              tool={tool}
+              onSaved={() => {
+                setEditOpen(false)
+                setReloadKey((key) => key + 1)
+              }}
+              onCancel={() => setEditOpen(false)}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
+
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete tool</DialogTitle>
+            <DialogDescription>
+              {tool
+                ? `"${tool.name}" will be permanently deleted. This cannot be undone.`
+                : "This tool will be permanently deleted. This cannot be undone."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteOpen(false)}
+              disabled={deleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => void handleDelete()}
+              disabled={deleting}
+            >
+              {deleting ? "Deleting..." : "Delete"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </main>
   )
 }
