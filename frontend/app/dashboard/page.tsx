@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/components/auth-provider"
 import { Badge } from "@/components/ui/badge"
@@ -10,17 +10,32 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { apiDashboard, type ToolCounts } from "@/lib/api"
 import { formatRole } from "@/lib/roles"
 
 export default function DashboardPage() {
   const { user, loading } = useAuth()
   const router = useRouter()
+  const [counts, setCounts] = useState<ToolCounts | null>(null)
 
   useEffect(() => {
     if (!loading && !user) {
       router.replace("/login")
     }
   }, [loading, user, router])
+
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    apiDashboard()
+      .then((data) => {
+        if (active) setCounts(data)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [user])
 
   if (loading) {
     return (
@@ -50,6 +65,41 @@ export default function DashboardPage() {
           </Badge>
         </CardContent>
       </Card>
+
+      {counts && (
+        <div className="mt-4 grid gap-4 sm:grid-cols-3" aria-label="Tool counts">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Pending
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-3xl font-semibold">
+              {counts.pending}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Approved
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-3xl font-semibold">
+              {counts.approved}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Rejected
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-3xl font-semibold">
+              {counts.rejected}
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </main>
   )
 }

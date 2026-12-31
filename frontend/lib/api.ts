@@ -291,3 +291,69 @@ export function apiDeleteToolImage(toolId: number, imageId: number): Promise<voi
     method: "DELETE",
   })
 }
+
+export interface ToolCounts {
+  pending: number
+  approved: number
+  rejected: number
+  total: number
+}
+
+export async function apiDashboard(): Promise<ToolCounts> {
+  const json = await request<{ data: ToolCounts }>("/dashboard")
+  return json.data
+}
+
+export interface AdminToolFilters {
+  search?: string
+  role?: string
+  category?: string
+  status?: string
+  page?: number
+}
+
+export async function apiAdminTools(
+  filters: AdminToolFilters = {}
+): Promise<Paginated<Tool>> {
+  const params = new URLSearchParams()
+  if (filters.search) params.set("search", filters.search)
+  if (filters.role) params.set("role", filters.role)
+  if (filters.category) params.set("category", filters.category)
+  if (filters.status) params.set("status", filters.status)
+  if (filters.page && filters.page > 1) params.set("page", String(filters.page))
+  const query = params.toString()
+  return request<Paginated<Tool>>(`/admin/tools${query ? `?${query}` : ""}`)
+}
+
+export async function apiApproveTool(id: number): Promise<Tool> {
+  const json = await request<{ data: Tool }>(`/admin/tools/${id}/approve`, {
+    method: "POST",
+  })
+  return json.data
+}
+
+export async function apiRejectTool(id: number, reason: string): Promise<Tool> {
+  const json = await request<{ data: Tool }>(`/admin/tools/${id}/reject`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  })
+  return json.data
+}
+
+export interface AuditLogEntry {
+  id: number
+  action: string
+  subject_type: string | null
+  subject_id: number | null
+  changes: Record<string, unknown> | null
+  ip: string | null
+  created_at: string
+  user: { id: number; name: string; email: string } | null
+}
+
+export async function apiAuditLogs(
+  page?: number
+): Promise<Paginated<AuditLogEntry>> {
+  const query = page && page > 1 ? `?page=${page}` : ""
+  return request<Paginated<AuditLogEntry>>(`/admin/audit-logs${query}`)
+}

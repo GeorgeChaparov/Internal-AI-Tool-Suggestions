@@ -11,6 +11,7 @@ use App\Http\Resources\ToolResource;
 use App\Models\Tool;
 use App\Models\ToolImage;
 use App\Services\AuditLogger;
+use App\Services\ToolCounts;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,8 +25,10 @@ class ToolController extends Controller
 {
     private const PER_PAGE = 12;
 
-    public function __construct(private readonly AuditLogger $auditLogger)
-    {
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+        private readonly ToolCounts $toolCounts,
+    ) {
     }
 
     public function index(Request $request): AnonymousResourceCollection
@@ -76,6 +79,8 @@ class ToolController extends Controller
 
             return $tool;
         });
+
+        $this->toolCounts->flush();
 
         $this->auditLogger->log(
             'tool_created',
@@ -129,6 +134,8 @@ class ToolController extends Controller
             return $tool;
         });
 
+        $this->toolCounts->flush();
+
         $this->auditLogger->log('tool_updated', $user, $tool, $tool->getChanges(), $request->ip());
 
         return ToolResource::make($this->loadRelations($tool));
@@ -140,6 +147,8 @@ class ToolController extends Controller
         Gate::authorize('delete', $tool);
 
         $tool->delete();
+
+        $this->toolCounts->flush();
 
         $this->auditLogger->log('tool_deleted', $request->user(), $tool, ['name' => $tool->name], $request->ip());
 
@@ -168,6 +177,8 @@ class ToolController extends Controller
 
             return $image;
         });
+
+        $this->toolCounts->flush();
 
         $this->auditLogger->log(
             'tool_image_uploaded',

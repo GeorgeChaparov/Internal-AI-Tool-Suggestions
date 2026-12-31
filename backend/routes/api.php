@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\AuditLogController as AdminAuditLogController;
+use App\Http\Controllers\Api\Admin\ToolController as AdminToolController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\TagController;
 use App\Http\Controllers\Api\ToolController;
@@ -14,6 +17,7 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/dashboard', [DashboardController::class, 'show']);
 
     Route::get('/roles', [RoleController::class, 'index']);
 
@@ -34,4 +38,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/tools/{tool}', [ToolController::class, 'destroy']);
     Route::post('/tools/{tool}/images', [ToolController::class, 'storeImage']);
     Route::delete('/tools/{tool}/images/{image}', [ToolController::class, 'destroyImage']);
+
+    Route::middleware('role:owner')->prefix('admin')->group(function () {
+        Route::get('/tools', [AdminToolController::class, 'index']);
+        Route::post('/tools/{tool}/approve', [AdminToolController::class, 'approve']);
+        Route::post('/tools/{tool}/reject', [AdminToolController::class, 'reject']);
+        Route::get('/audit-logs', [AdminAuditLogController::class, 'index']);
+    });
 });
