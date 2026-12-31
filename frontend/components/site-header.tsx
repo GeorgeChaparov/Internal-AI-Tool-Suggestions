@@ -26,6 +26,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Home" },
+  { href: "/tools", label: "Tools" },
   { href: "/dashboard", label: "Dashboard", requiresAuth: true },
 ]
 
