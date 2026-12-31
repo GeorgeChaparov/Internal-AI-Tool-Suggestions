@@ -5,14 +5,26 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\UserResource;
+use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class AuthController extends Controller
 {
+    public function __construct(private readonly AuditLogger $auditLogger)
+    {
+    }
+
     public function login(LoginRequest $request)
     {
         if (! Auth::attempt($request->validated())) {
+            $this->auditLogger->log(
+                'login_failed',
+                User::where('email', $request->input('email'))->first(),
+                ip: $request->ip(),
+            );
+
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
@@ -21,16 +33,22 @@ class AuthController extends Controller
         if (! $user->is_active) {
             auth('web')->logout();
 
+            $this->auditLogger->log('login_failed', $user, ip: $request->ip());
+
             return response()->json(['message' => 'Your account is deactivated.'], 403);
         }
 
         $request->session()->regenerate();
+
+        $this->auditLogger->log('login', $user, ip: $request->ip());
 
         return new UserResource($user->load('role'));
     }
 
     public function logout(Request $request)
     {
+        $this->auditLogger->log('logout', $request->user(), ip: $request->ip());
+
         auth('web')->logout();
 
         $request->session()->invalidate();
