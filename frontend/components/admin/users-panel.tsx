@@ -446,7 +446,7 @@ export function UsersPanel() {
             </p>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <nav className="flex items-center gap-1" aria-label="Admin sections">
             <Button asChild variant="ghost" size="sm">
               <Link href="/admin">Tools</Link>

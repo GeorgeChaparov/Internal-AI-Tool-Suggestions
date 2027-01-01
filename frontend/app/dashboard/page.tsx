@@ -10,13 +10,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { apiDashboard, type ToolCounts } from "@/lib/api"
+import { apiDashboard, apiTools, type Tool, type ToolCounts } from "@/lib/api"
 import { formatRole } from "@/lib/roles"
+import { ToolCard } from "@/components/tools/tool-card"
 
 export default function DashboardPage() {
   const { user, loading } = useAuth()
   const router = useRouter()
   const [counts, setCounts] = useState<ToolCounts | null>(null)
+  const [recommended, setRecommended] = useState<Tool[] | "loading" | null>(
+    "loading"
+  )
 
   useEffect(() => {
     if (!loading && !user) {
@@ -32,6 +36,23 @@ export default function DashboardPage() {
         if (active) setCounts(data)
       })
       .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [user])
+
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    apiTools({ role: user.role })
+      .then((page) => {
+        if (!active) return
+        const approved = page.data.filter((tool) => tool.status === "approved")
+        setRecommended(approved.slice(0, 6))
+      })
+      .catch(() => {
+        if (active) setRecommended(null)
+      })
     return () => {
       active = false
     }
@@ -99,6 +120,25 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
         </div>
+      )}
+
+      {recommended !== null && (
+        <section className="mt-8" aria-label="Recommended for your role">
+          <h2 className="text-xl font-semibold">Recommended for your role</h2>
+          {recommended === "loading" ? (
+            <p className="mt-4 text-sm text-muted-foreground">Loading...</p>
+          ) : recommended.length > 0 ? (
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {recommended.map((tool) => (
+                <ToolCard key={tool.id} tool={tool} />
+              ))}
+            </div>
+          ) : (
+            <p className="mt-4 rounded-lg border p-4 text-sm text-muted-foreground">
+              No recommended tools for your role yet.
+            </p>
+          )}
+        </section>
       )}
     </main>
   )

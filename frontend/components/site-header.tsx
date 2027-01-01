@@ -1,8 +1,9 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { LogOutIcon, SparklesIcon, UserIcon } from "lucide-react"
+import { LogOutIcon, MenuIcon, SparklesIcon, UserIcon } from "lucide-react"
 import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
 import { Badge } from "@/components/ui/badge"
@@ -34,6 +35,7 @@ const NAV_ITEMS: NavItem[] = [
 export function SiteHeader() {
   const { user, loading, logout } = useAuth()
   const router = useRouter()
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const visibleItems = NAV_ITEMS.filter((item) => {
     if (item.requiresAuth && !user) return false
@@ -59,7 +61,7 @@ export function SiteHeader() {
             <SparklesIcon className="size-5" aria-hidden />
             AI Tools Hub
           </Link>
-          <nav className="flex items-center gap-1">
+          <nav className="hidden items-center gap-1 sm:flex">
             {visibleItems.map((item) => (
               <Button key={item.href} asChild variant="ghost" size="sm">
                 <Link href={item.href}>{item.label}</Link>
@@ -68,6 +70,18 @@ export function SiteHeader() {
           </nav>
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="sm:hidden"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav"
+            aria-label="Toggle navigation menu"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <MenuIcon aria-hidden />
+          </Button>
           {loading ? null : user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -114,6 +128,28 @@ export function SiteHeader() {
           )}
         </div>
       </div>
+      {menuOpen ? (
+        <nav
+          id="mobile-nav"
+          aria-label="Mobile"
+          className="border-t sm:hidden"
+        >
+          <div className="mx-auto flex w-full max-w-5xl flex-col gap-1 px-4 py-2">
+            {visibleItems.map((item) => (
+              <Button
+                key={item.href}
+                asChild
+                variant="ghost"
+                size="sm"
+                className="justify-start"
+                onClick={() => setMenuOpen(false)}
+              >
+                <Link href={item.href}>{item.label}</Link>
+              </Button>
+            ))}
+          </div>
+        </nav>
+      ) : null}
     </header>
   )
 }

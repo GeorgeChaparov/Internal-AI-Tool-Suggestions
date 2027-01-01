@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useId, useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { PlusIcon, XIcon } from "lucide-react"
@@ -53,6 +53,7 @@ export function ToolsBrowser() {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const tagsLabelId = useId()
 
   const filters = useMemo(() => parseFilters(searchParams), [searchParams])
   const tagsKey = filters.tags.join(",")
@@ -274,8 +275,8 @@ export function ToolsBrowser() {
           </select>
         </div>
         <div className="grid content-start gap-1.5">
-          <Label>Tags</Label>
-          <div className="flex flex-wrap gap-1.5">
+          <Label id={tagsLabelId}>Tags</Label>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={tagsLabelId}>
             {tagOptions.map((tag) => {
               const active = filters.tags.includes(String(tag.id))
               return (

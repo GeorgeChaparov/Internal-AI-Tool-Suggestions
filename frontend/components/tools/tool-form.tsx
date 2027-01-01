@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 import { PlusIcon, Trash2Icon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -90,6 +90,7 @@ function TermMultiSelect({
 }: TermMultiSelectProps) {
   const [newName, setNewName] = useState("")
   const [creating, setCreating] = useState(false)
+  const labelId = useId()
 
   async function handleCreate() {
     const name = newName.trim()
@@ -105,8 +106,8 @@ function TermMultiSelect({
 
   return (
     <div className="grid gap-1.5">
-      <Label>{label}</Label>
-      <div className="flex flex-wrap gap-1.5">
+      <Label id={labelId}>{label}</Label>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={labelId}>
         {options.map((option) => {
           const active = selectedIds.includes(option.id)
           return (
@@ -156,6 +157,7 @@ function TermMultiSelect({
 
 export function ToolForm({ tool, onSaved, onCancel }: ToolFormProps) {
   const isEdit = tool !== undefined
+  const linksLabelId = useId()
 
   const [name, setName] = useState(tool?.name ?? "")
   const [url, setUrl] = useState(tool?.url ?? "")
@@ -552,7 +554,8 @@ export function ToolForm({ tool, onSaved, onCancel }: ToolFormProps) {
       </div>
 
       <div className="grid gap-1.5">
-        <Label>Links</Label>
+        <Label id={linksLabelId}>Links</Label>
+        <div role="group" aria-labelledby={linksLabelId} className="grid gap-1.5">
         {links.map((link, index) => (
           <div key={index} className="flex flex-wrap items-center gap-1.5">
             <select
@@ -596,6 +599,7 @@ export function ToolForm({ tool, onSaved, onCancel }: ToolFormProps) {
             </Button>
           </div>
         ))}
+        </div>
         <Button
           type="button"
           variant="outline"
