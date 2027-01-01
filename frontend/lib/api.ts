@@ -357,3 +357,70 @@ export async function apiAuditLogs(
   const query = page && page > 1 ? `?page=${page}` : ""
   return request<Paginated<AuditLogEntry>>(`/admin/audit-logs${query}`)
 }
+
+export interface AdminUser {
+  id: number
+  name: string
+  email: string
+  role: string
+  two_factor_method: string | null
+  is_active: boolean
+  created_at: string
+}
+
+export interface AdminUserFilters {
+  search?: string
+  role?: string
+  page?: number
+}
+
+export async function apiAdminUsers(
+  filters: AdminUserFilters = {}
+): Promise<Paginated<AdminUser>> {
+  const params = new URLSearchParams()
+  if (filters.search) params.set("search", filters.search)
+  if (filters.role) params.set("role", filters.role)
+  if (filters.page && filters.page > 1) params.set("page", String(filters.page))
+  const query = params.toString()
+  return request<Paginated<AdminUser>>(`/admin/users${query ? `?${query}` : ""}`)
+}
+
+export interface CreateUserPayload {
+  name: string
+  email: string
+  role: string
+  password: string
+}
+
+export async function apiCreateUser(payload: CreateUserPayload): Promise<AdminUser> {
+  const json = await request<{ data: AdminUser }>("/admin/users", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  })
+  return json.data
+}
+
+export interface UpdateUserPayload {
+  name?: string
+  email?: string
+  role?: string
+  password?: string
+  is_active?: boolean
+}
+
+export async function apiUpdateUser(
+  id: number,
+  payload: UpdateUserPayload
+): Promise<AdminUser> {
+  const json = await request<{ data: AdminUser }>(`/admin/users/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  })
+  return json.data
+}
+
+export async function apiResetUser2fa(id: number): Promise<{ message: string }> {
+  return request<{ message: string }>(`/admin/users/${id}/reset-2fa`, {
+    method: "POST",
+  })
+}

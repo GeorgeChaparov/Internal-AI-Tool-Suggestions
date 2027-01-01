@@ -153,7 +153,13 @@ POST   /admin/users/{id}/reset-2fa
 ### T13 User management (review with the planner)
 - Goal: the owner can add, edit, deactivate and reactivate users.
 - Files: admin user controller, FormRequests, `active` middleware, admin users page
-- Steps: list with search and role filter; create with name, email, role, initial password (min 8); edit name, email, role, password; reset another user's 2FA; apply `active` middleware to all authenticated routes and check it at login and 2FA verify; audit every change.
+- Steps: (Do in order ONE AFTHER THE OTHER)
+ 1. list with search and role filter; 
+ 2. create with name, email, role, initial password (min 8);
+ 3. edit name, email, role, password;
+ 4. reset another user's 2FA;
+ 5. apply `active` middleware to all authenticated routes and check it at login and 2FA verify;
+ 6. audit every change.
 - Done when: tests show a non-owner gets 403, a deactivated user's open session gets 401, the last owner cannot be deactivated or demoted, and a new user can log in.
 - Depends on: T11, T12
 

@@ -116,6 +116,9 @@ export function AuditLogList() {
             <Link href="/admin">Tools</Link>
           </Button>
           <Button asChild variant="ghost" size="sm">
+            <Link href="/admin/users">Users</Link>
+          </Button>
+          <Button asChild variant="ghost" size="sm">
             <Link href="/admin/audit-logs" aria-current="page">
               Audit log
             </Link>

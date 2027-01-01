@@ -86,3 +86,17 @@ Check the installed version instead of relying on memory.
 - No `app/Http/Kernel.php`: middleware is registered in `bootstrap/app.php`.
 - Next.js 16 uses `proxy.ts` instead of `middleware.ts`. This project needs neither.
 - Tailwind 4 is configured in CSS, not in `tailwind.config.js`.
+
+## File access
+- Read only the files named in the task and what they directly import.
+- Search for a symbol before opening whole files.
+- Don't explore the repo to "understand the project".
+- If you need another file, say which and why first.
+
+## Problem solutions
+- If you encounter any problem during implementation, state it clearly before searching for solution.
+- Do not plan multiple sections of code all at once unleas they are directly releted. After you have the implementation for one section, implement it before searching solutions for the other sections of code.
+- If a solution requiers you to add or change files ot both the backend and the front end. First create the back-end befor thinking about the front-end
+
+## Writing code
+- Write code as soon as possible after a task is given. Experiment and rely on the tests linter and builds to tell you if something is wrong. Audit the code only after every test and build pass.

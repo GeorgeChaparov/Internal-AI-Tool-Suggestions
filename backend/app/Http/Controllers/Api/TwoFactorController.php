@@ -97,6 +97,15 @@ class TwoFactorController extends Controller
             return response()->json(['message' => 'No pending login.'], 401);
         }
 
+        if (! $user->is_active) {
+            $request->session()->forget([TwoFactorService::PENDING_USER_KEY, TwoFactorService::PENDING_ATTEMPTS_KEY]);
+            $this->twoFactor->forgetEmailCode($user);
+
+            $this->auditLogger->log('login_failed', $user, ip: $request->ip());
+
+            return response()->json(['message' => 'Your account is deactivated.'], 403);
+        }
+
         if ($this->twoFactor->verifyChallengeCode($user, $request->validated('code'))) {
             auth('web')->login($user);
 

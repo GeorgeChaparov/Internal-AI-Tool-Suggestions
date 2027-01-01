@@ -18,6 +18,8 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'role' => $this->whenLoaded('role', fn () => $this->role->name),
             'two_factor_method' => $this->two_factor_method,
+            'is_active' => $this->is_active,
+            'created_at' => $this->created_at,
         ];
     }
 }

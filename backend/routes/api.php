@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Admin\AuditLogController as AdminAuditLogController;
 use App\Http\Controllers\Api\Admin\ToolController as AdminToolController;
+use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\DashboardController;
@@ -18,7 +19,7 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,
 Route::post('/2fa/verify', [TwoFactorController::class, 'verify'])->middleware('throttle:10,1,verify');
 Route::post('/2fa/resend', [TwoFactorController::class, 'resend'])->middleware('throttle:3,1,resend');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/dashboard', [DashboardController::class, 'show']);
@@ -52,5 +53,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/tools/{tool}/approve', [AdminToolController::class, 'approve']);
         Route::post('/tools/{tool}/reject', [AdminToolController::class, 'reject']);
         Route::get('/audit-logs', [AdminAuditLogController::class, 'index']);
+
+        Route::get('/users', [AdminUserController::class, 'index']);
+        Route::post('/users', [AdminUserController::class, 'store']);
+        Route::patch('/users/{user}', [AdminUserController::class, 'update']);
+        Route::post('/users/{user}/reset-2fa', [AdminUserController::class, 'resetTwoFactor']);
     });
 });
