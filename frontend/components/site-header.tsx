@@ -53,11 +53,11 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="border-b">
+    <header className="sticky top-0 z-50 border-b bg-background/75 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-4">
         <div className="flex items-center gap-4">
           <Link href="/" className="flex items-center gap-2 font-semibold">
-            <SparklesIcon className="size-5" aria-hidden />
+            <SparklesIcon className="size-5 text-primary" aria-hidden />
             AI Tools Hub
           </Link>
           <nav className="hidden items-center gap-1 sm:flex">
