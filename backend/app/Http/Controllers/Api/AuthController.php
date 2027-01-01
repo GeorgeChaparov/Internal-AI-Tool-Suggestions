@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\TwoFactorService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -36,6 +37,20 @@ class AuthController extends Controller
             $this->auditLogger->log('login_failed', $user, ip: $request->ip());
 
             return response()->json(['message' => 'Your account is deactivated.'], 403);
+        }
+
+        if ($user->two_factor_method !== null) {
+            auth('web')->logout();
+
+            $request->session()->regenerate();
+            $request->session()->put(TwoFactorService::PENDING_USER_KEY, $user->id);
+            $request->session()->put(TwoFactorService::PENDING_ATTEMPTS_KEY, 0);
+
+            return response()->json([
+                'message' => 'Two-factor authentication is required.',
+                'two_factor_required' => true,
+                'two_factor_method' => $user->two_factor_method,
+            ], 403);
         }
 
         $request->session()->regenerate();

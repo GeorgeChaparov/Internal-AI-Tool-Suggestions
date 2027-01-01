@@ -8,16 +8,24 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\TagController;
 use App\Http\Controllers\Api\ToolController;
+use App\Http\Controllers\Api\TwoFactorController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json(['status' => 'ok']));
 
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1,login');
+
+Route::post('/2fa/verify', [TwoFactorController::class, 'verify'])->middleware('throttle:10,1,verify');
+Route::post('/2fa/resend', [TwoFactorController::class, 'resend'])->middleware('throttle:3,1,resend');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/dashboard', [DashboardController::class, 'show']);
+
+    Route::post('/2fa/setup/{method}', [TwoFactorController::class, 'setup']);
+    Route::post('/2fa/confirm', [TwoFactorController::class, 'confirm']);
+    Route::delete('/2fa', [TwoFactorController::class, 'disable']);
 
     Route::get('/roles', [RoleController::class, 'index']);
 
