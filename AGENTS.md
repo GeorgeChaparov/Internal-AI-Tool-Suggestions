@@ -100,3 +100,8 @@ Check the installed version instead of relying on memory.
 
 ## Writing code
 - Write code as soon as possible, with the write tool, after a task is given. Experiment and rely on the tests linter and builds to tell you if something is wrong. Audit the code only after every test and build pass.
+
+## Subagents 
+- Use subagents for exploring the codebase and running tests. 
+- Split the tasks and give each subtask to a different subagent: Run one subagent at a time: check its work and if its valid start the next sub agent.
+- At the end, give a task to a subagent to validate all of the code changes.

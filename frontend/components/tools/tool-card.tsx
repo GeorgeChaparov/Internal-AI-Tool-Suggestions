@@ -14,10 +14,13 @@ import type { Tool } from "@/lib/api"
 
 export function ToolCard({ tool }: { tool: Tool }) {
   return (
-    <Card className="h-full transition-colors hover:bg-muted/40">
+    <Card className="relative h-full transition-colors hover:bg-muted/40">
       <CardHeader>
         <CardTitle className="flex items-start justify-between gap-2">
-          <Link href={`/tools/${tool.id}`} className="hover:underline">
+          <Link
+            href={`/tools/${tool.id}`}
+            className="after:absolute after:inset-0 hover:underline"
+          >
             {tool.name}
           </Link>
           <StatusBadge status={tool.status} />
@@ -51,7 +54,7 @@ export function ToolCard({ tool }: { tool: Tool }) {
           href={tool.url}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 hover:text-foreground hover:underline"
+          className="relative z-10 inline-flex items-center gap-1 hover:text-foreground hover:underline"
         >
           Visit
           <ExternalLinkIcon aria-hidden />
