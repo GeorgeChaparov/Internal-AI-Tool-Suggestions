@@ -99,4 +99,4 @@ Check the installed version instead of relying on memory.
 - If a solution requiers you to add or change files ot both the backend and the front end. First create the back-end befor thinking about the front-end
 
 ## Writing code
-- Write code as soon as possible after a task is given. Experiment and rely on the tests linter and builds to tell you if something is wrong. Audit the code only after every test and build pass.
+- Write code as soon as possible, with the write tool, after a task is given. Experiment and rely on the tests linter and builds to tell you if something is wrong. Audit the code only after every test and build pass.

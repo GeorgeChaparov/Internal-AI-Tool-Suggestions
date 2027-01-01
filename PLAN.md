@@ -174,6 +174,7 @@ POST   /admin/users/{id}/reset-2fa
 - Steps: mobile menu; check 375 px width; labels, focus states, keyboard use in modals, contrast AA; dashboard "Recommended for your role"; README with setup, seeded accounts, API list, and a short note on how AI was used.
 - Done when: the full check passes from a clean clone; manual pass on mobile width and keyboard only.
 - Depends on: T13, T14
+- Subagents: Split the task and give each subtask to a different subagent: Run one subagent at a time: check its work and if its valid start the next sub agent.
 
 ## Open questions
 None.

@@ -3,6 +3,9 @@ export interface User {
   name: string
   email: string
   role: string
+  two_factor_method: string | null
+  is_active: boolean
+  created_at: string
 }
 
 export interface NamedTerm {
@@ -78,12 +81,19 @@ export interface ToolQueryFilters {
 export class ApiError extends Error {
   readonly status: number
   readonly fields: Record<string, string[]>
+  readonly payload: Record<string, unknown> | null
 
-  constructor(status: number, message: string, fields?: Record<string, string[]>) {
+  constructor(
+    status: number,
+    message: string,
+    fields?: Record<string, string[]>,
+    payload?: Record<string, unknown> | null
+  ) {
     super(message)
     this.name = "ApiError"
     this.status = status
     this.fields = fields ?? {}
+    this.payload = payload ?? null
   }
 }
 
@@ -153,7 +163,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
         }
       }
     }
-    throw new ApiError(response.status, message, fields)
+    throw new ApiError(
+      response.status,
+      message,
+      fields,
+      data as Record<string, unknown> | null
+    )
   }
 
   if (response.status === 204) {
@@ -423,4 +438,68 @@ export async function apiResetUser2fa(id: number): Promise<{ message: string }> 
   return request<{ message: string }>(`/admin/users/${id}/reset-2fa`, {
     method: "POST",
   })
+}
+
+export type TwoFactorMethod = "email" | "totp"
+
+export interface TwoFactorSetupResult {
+  message?: string
+  secret?: string
+  otpauth_url?: string
+}
+
+export async function api2faSetup(
+  method: TwoFactorMethod,
+  password?: string
+): Promise<TwoFactorSetupResult> {
+  const json = await request<{ data: TwoFactorSetupResult }>(
+    `/2fa/setup/${method}`,
+    {
+      method: "POST",
+      body: JSON.stringify(password ? { password } : {}),
+    }
+  )
+  return json.data
+}
+
+export interface TwoFactorConfirmResult {
+  message?: string
+  recovery_codes?: string[]
+}
+
+export async function api2faConfirm(
+  code: string
+): Promise<TwoFactorConfirmResult> {
+  const json = await request<{ data: TwoFactorConfirmResult }>("/2fa/confirm", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  })
+  return json.data
+}
+
+export async function api2faVerify(code: string): Promise<User> {
+  const json = await request<{ data: User }>("/2fa/verify", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  })
+  return json.data
+}
+
+export async function api2faResend(): Promise<{ message: string }> {
+  const json = await request<{ data: { message: string } }>("/2fa/resend", {
+    method: "POST",
+  })
+  return json.data
+}
+
+export function api2faDisable(password: string): Promise<void> {
+  return request<void>("/2fa", {
+    method: "DELETE",
+    body: JSON.stringify({ password }),
+  })
+}
+
+export async function apiProfileTools(): Promise<Tool[]> {
+  const json = await request<{ data: Tool[] }>("/profile/tools")
+  return json.data
 }

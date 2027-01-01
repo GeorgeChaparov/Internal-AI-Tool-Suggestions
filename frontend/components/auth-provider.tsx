@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react"
 import {
+  api2faVerify,
   apiLogin,
   apiLogout,
   apiMe,
@@ -21,6 +22,8 @@ interface AuthContextValue {
   user: User | null
   loading: boolean
   login: (email: string, password: string) => Promise<User>
+  verifyTwoFactor: (code: string) => Promise<User>
+  refreshUser: () => Promise<User>
   logout: () => Promise<void>
 }
 
@@ -55,6 +58,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return loggedIn
   }, [])
 
+  const verifyTwoFactor = useCallback(async (code: string) => {
+    const loggedIn = await api2faVerify(code)
+    setUser(loggedIn)
+    return loggedIn
+  }, [])
+
+  const refreshUser = useCallback(async () => {
+    const me = await apiMe()
+    setUser(me)
+    return me
+  }, [])
+
   const logout = useCallback(async () => {
     try {
       await apiLogout()
@@ -64,8 +79,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, loading, login, logout }),
-    [user, loading, login, logout]
+    () => ({ user, loading, login, verifyTwoFactor, refreshUser, logout }),
+    [user, loading, login, verifyTwoFactor, refreshUser, logout]
   )
 
   return (
