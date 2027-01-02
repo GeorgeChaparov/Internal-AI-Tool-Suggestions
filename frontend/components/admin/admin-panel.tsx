@@ -34,12 +34,14 @@ import { useAuthGuard } from "@/hooks/use-auth-guard"
 import { useFetchState } from "@/hooks/use-fetch-state"
 import {
   ApiError,
+  apiAdminToolFilterOptions,
   apiAdminTools,
   apiApproveTool,
   apiCategories,
   apiDeleteTool,
   apiRejectTool,
   apiRoles,
+  type AdminToolFilterOptions,
   type NamedTerm,
   type Paginated,
   type Tool,
@@ -69,6 +71,21 @@ function parseFilters(searchParams: SearchParamsLike): AdminFilters {
     sort: searchParams.get("sort") ?? "",
     page: Number.isInteger(page) && page > 0 ? page : 1,
   }
+}
+
+const STATUS_OPTIONS = [
+  { value: "pending", label: "Pending" },
+  { value: "approved", label: "Approved" },
+  { value: "rejected", label: "Rejected" },
+]
+
+function orderFacetOptions<T>(
+  options: T[],
+  isValid: (option: T) => boolean
+): T[] {
+  return [...options].sort(
+    (a, b) => Number(!isValid(a)) - Number(!isValid(b))
+  )
 }
 
 export function AdminPanel() {
@@ -129,6 +146,62 @@ export function AdminPanel() {
         page: filters.page,
       }),
   })
+
+  const { data: facets } = useFetchState<AdminToolFilterOptions>({
+    key: JSON.stringify([
+      filters.status,
+      filters.role,
+      filters.category,
+    ]),
+    enabled: user?.role === "owner",
+    fetcher: () =>
+      apiAdminToolFilterOptions({
+        status: filters.status || undefined,
+        role: filters.role || undefined,
+        category: filters.category || undefined,
+      }),
+  })
+
+  const anyFilterActive =
+    filters.status !== "" || filters.role !== "" || filters.category !== ""
+
+  const orderedStatusOptions = useMemo(
+    () =>
+      anyFilterActive && facets
+        ? orderFacetOptions(
+            STATUS_OPTIONS,
+            (status) =>
+              facets.statuses.includes(status.value) ||
+              status.value === filters.status
+          )
+        : STATUS_OPTIONS,
+    [facets, anyFilterActive, filters.status]
+  )
+
+  const orderedRoleOptions = useMemo(
+    () =>
+      anyFilterActive && facets
+        ? orderFacetOptions(
+            roleOptions,
+            (role) =>
+              facets.roles.includes(role.name) || role.name === filters.role
+          )
+        : roleOptions,
+    [roleOptions, facets, anyFilterActive, filters.role]
+  )
+
+  const orderedCategoryOptions = useMemo(
+    () =>
+      anyFilterActive && facets
+        ? orderFacetOptions(
+            categoryOptions,
+            (category) =>
+              facets.categories.includes(category.id) ||
+              String(category.id) === filters.category
+          )
+        : categoryOptions,
+    [categoryOptions, facets, anyFilterActive, filters.category]
+  )
 
   const updateFilters = useCallback(
     (patch: Partial<AdminFilters>) => {
@@ -266,9 +339,23 @@ export function AdminPanel() {
             className={SELECT_CLASS_NAME}
           >
             <option value="">All statuses</option>
-            <option value="pending">Pending</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
+            {orderedStatusOptions.map((status) => {
+              const valid =
+                !anyFilterActive ||
+                !facets ||
+                facets.statuses.includes(status.value) ||
+                status.value === filters.status
+              return (
+                <option
+                  key={status.value}
+                  value={status.value}
+                  disabled={!valid}
+                  className={valid ? undefined : "text-muted-foreground"}
+                >
+                  {status.label}
+                </option>
+              )
+            })}
           </select>
         </div>
         <div className="grid content-start gap-1.5">
@@ -280,11 +367,23 @@ export function AdminPanel() {
             className={SELECT_CLASS_NAME}
           >
             <option value="">All roles</option>
-            {roleOptions.map((role) => (
-              <option key={role.id} value={role.name}>
-                {formatRole(role.name)}
-              </option>
-            ))}
+            {orderedRoleOptions.map((role) => {
+              const valid =
+                !anyFilterActive ||
+                !facets ||
+                facets.roles.includes(role.name) ||
+                role.name === filters.role
+              return (
+                <option
+                  key={role.id}
+                  value={role.name}
+                  disabled={!valid}
+                  className={valid ? undefined : "text-muted-foreground"}
+                >
+                  {formatRole(role.name)}
+                </option>
+              )
+            })}
           </select>
         </div>
         <div className="grid content-start gap-1.5">
@@ -298,11 +397,23 @@ export function AdminPanel() {
             className={SELECT_CLASS_NAME}
           >
             <option value="">All categories</option>
-            {categoryOptions.map((category) => (
-              <option key={category.id} value={String(category.id)}>
-                {category.name}
-              </option>
-            ))}
+            {orderedCategoryOptions.map((category) => {
+              const valid =
+                !anyFilterActive ||
+                !facets ||
+                facets.categories.includes(category.id) ||
+                String(category.id) === filters.category
+              return (
+                <option
+                  key={category.id}
+                  value={String(category.id)}
+                  disabled={!valid}
+                  className={valid ? undefined : "text-muted-foreground"}
+                >
+                  {category.name}
+                </option>
+              )
+            })}
           </select>
         </div>
         <div className="grid content-start gap-1.5">

@@ -225,6 +225,27 @@ export async function apiTools(
   return request<Paginated<Tool>>(`/tools${query ? `?${query}` : ""}`)
 }
 
+export interface ToolFilterOptions {
+  roles: string[]
+  categories: number[]
+  tags: number[]
+}
+
+export async function apiToolFilterOptions(
+  filters: { search?: string; role?: string; category?: string; tags?: string[] }
+): Promise<ToolFilterOptions> {
+  const params = new URLSearchParams()
+  if (filters.search) params.set("search", filters.search)
+  if (filters.role) params.set("role", filters.role)
+  if (filters.category) params.set("category", filters.category)
+  for (const tag of filters.tags ?? []) params.append("tags[]", tag)
+  const query = params.toString()
+  const json = await request<{ data: ToolFilterOptions }>(
+    `/tools/filter-options${query ? `?${query}` : ""}`
+  )
+  return json.data
+}
+
 export async function apiTool(id: number): Promise<Tool> {
   const json = await request<{ data: Tool }>(`/tools/${id}`)
   return json.data
@@ -354,6 +375,25 @@ export async function apiAdminTools(
   if (filters.page && filters.page > 1) params.set("page", String(filters.page))
   const query = params.toString()
   return request<Paginated<Tool>>(`/admin/tools${query ? `?${query}` : ""}`)
+}
+
+export interface AdminToolFilterOptions extends ToolFilterOptions {
+  statuses: string[]
+}
+
+export async function apiAdminToolFilterOptions(
+  filters: { search?: string; role?: string; category?: string; status?: string }
+): Promise<AdminToolFilterOptions> {
+  const params = new URLSearchParams()
+  if (filters.search) params.set("search", filters.search)
+  if (filters.role) params.set("role", filters.role)
+  if (filters.category) params.set("category", filters.category)
+  if (filters.status) params.set("status", filters.status)
+  const query = params.toString()
+  const json = await request<{ data: AdminToolFilterOptions }>(
+    `/admin/tools/filter-options${query ? `?${query}` : ""}`
+  )
+  return json.data
 }
 
 export async function apiApproveTool(id: number): Promise<Tool> {

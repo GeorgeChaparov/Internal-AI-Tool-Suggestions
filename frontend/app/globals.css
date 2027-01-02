@@ -148,6 +148,9 @@
     @apply font-sans;
     scroll-behavior: smooth;
   }
+  select option:disabled {
+    cursor: not-allowed;
+  }
 }
 
 @layer utilities {

@@ -45,6 +45,7 @@ Route::middleware(['auth:sanctum', 'active', 'twofactor'])->group(function () {
     Route::delete('/tags/{tag}', [TagController::class, 'destroy']);
 
     Route::get('/tools', [ToolController::class, 'index']);
+    Route::get('/tools/filter-options', [ToolController::class, 'filterOptions']);
     Route::post('/tools', [ToolController::class, 'store']);
     Route::get('/tools/{tool}', [ToolController::class, 'show']);
     Route::patch('/tools/{tool}', [ToolController::class, 'update']);
@@ -54,6 +55,7 @@ Route::middleware(['auth:sanctum', 'active', 'twofactor'])->group(function () {
 
     Route::middleware('role:owner')->prefix('admin')->group(function () {
         Route::get('/tools', [AdminToolController::class, 'index']);
+        Route::get('/tools/filter-options', [AdminToolController::class, 'filterOptions']);
         Route::post('/tools/{tool}/approve', [AdminToolController::class, 'approve']);
         Route::post('/tools/{tool}/reject', [AdminToolController::class, 'reject']);
         Route::get('/audit-logs', [AdminAuditLogController::class, 'index']);

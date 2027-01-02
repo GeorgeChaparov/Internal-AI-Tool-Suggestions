@@ -16,10 +16,12 @@ import {
   apiCategories,
   apiRoles,
   apiTags,
+  apiToolFilterOptions,
   apiTools,
   type NamedTerm,
   type Paginated,
   type Tool,
+  type ToolFilterOptions,
 } from "@/lib/api"
 import { SELECT_CLASS_NAME } from "@/lib/constants"
 import { formatRole } from "@/lib/roles"
@@ -49,6 +51,15 @@ function parseFilters(searchParams: SearchParamsLike): ToolFilters {
     sort: searchParams.get("sort") ?? "",
     page: Number.isInteger(page) && page > 0 ? page : 1,
   }
+}
+
+function orderFacetOptions<T>(
+  options: T[],
+  isValid: (option: T) => boolean
+): T[] {
+  return [...options].sort(
+    (a, b) => Number(!isValid(a)) - Number(!isValid(b))
+  )
 }
 
 export function ToolsBrowser() {
@@ -139,6 +150,66 @@ export function ToolsBrowser() {
         page: filters.page,
       }),
   })
+
+  const { data: facets } = useFetchState<ToolFilterOptions>({
+    key: JSON.stringify([
+      filters.search,
+      filters.role,
+      filters.category,
+      filters.tags,
+    ]),
+    fetcher: () =>
+      apiToolFilterOptions({
+        search: filters.search || undefined,
+        role: filters.role || undefined,
+        category: filters.category || undefined,
+        tags: tagsKey ? tagsKey.split(",") : undefined,
+      }),
+  })
+
+  const anyFilterActive =
+    filters.search !== "" ||
+    filters.role !== "" ||
+    filters.category !== "" ||
+    filters.tags.length > 0
+
+  const orderedRoleOptions = useMemo(
+    () =>
+      anyFilterActive && facets
+        ? orderFacetOptions(
+            roleOptions,
+            (role) =>
+              facets.roles.includes(role.name) || role.name === filters.role
+          )
+        : roleOptions,
+    [roleOptions, facets, anyFilterActive, filters.role]
+  )
+
+  const orderedCategoryOptions = useMemo(
+    () =>
+      anyFilterActive && facets
+        ? orderFacetOptions(
+            categoryOptions,
+            (category) =>
+              facets.categories.includes(category.id) ||
+              String(category.id) === filters.category
+          )
+        : categoryOptions,
+    [categoryOptions, facets, anyFilterActive, filters.category]
+  )
+
+  const orderedTagOptions = useMemo(
+    () =>
+      anyFilterActive && facets
+        ? orderFacetOptions(
+            tagOptions,
+            (tag) =>
+              facets.tags.includes(tag.id) ||
+              filters.tags.includes(String(tag.id))
+          )
+        : tagOptions,
+    [tagOptions, facets, anyFilterActive, filters.tags]
+  )
 
   useEffect(() => {
     if (searchInput === filters.search) return
@@ -232,11 +303,23 @@ export function ToolsBrowser() {
             className={SELECT_CLASS_NAME}
           >
             <option value="">All roles</option>
-            {roleOptions.map((role) => (
-              <option key={role.id} value={role.name}>
-                {formatRole(role.name)}
-              </option>
-            ))}
+            {orderedRoleOptions.map((role) => {
+              const valid =
+                !anyFilterActive ||
+                !facets ||
+                facets.roles.includes(role.name) ||
+                role.name === filters.role
+              return (
+                <option
+                  key={role.id}
+                  value={role.name}
+                  disabled={!valid}
+                  className={valid ? undefined : "text-muted-foreground"}
+                >
+                  {formatRole(role.name)}
+                </option>
+              )
+            })}
           </select>
         </div>
         <div className="grid content-start gap-1.5">
@@ -250,11 +333,23 @@ export function ToolsBrowser() {
             className={SELECT_CLASS_NAME}
           >
             <option value="">All categories</option>
-            {categoryOptions.map((category) => (
-              <option key={category.id} value={String(category.id)}>
-                {category.name}
-              </option>
-            ))}
+            {orderedCategoryOptions.map((category) => {
+              const valid =
+                !anyFilterActive ||
+                !facets ||
+                facets.categories.includes(category.id) ||
+                String(category.id) === filters.category
+              return (
+                <option
+                  key={category.id}
+                  value={String(category.id)}
+                  disabled={!valid}
+                  className={valid ? undefined : "text-muted-foreground"}
+                >
+                  {category.name}
+                </option>
+              )
+            })}
           </select>
         </div>
         <div className="grid content-start gap-1.5">
@@ -273,8 +368,13 @@ export function ToolsBrowser() {
         <div className="grid content-start gap-1.5">
           <Label id={tagsLabelId}>Tags</Label>
           <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={tagsLabelId}>
-            {tagOptions.map((tag) => {
+            {orderedTagOptions.map((tag) => {
               const active = filters.tags.includes(String(tag.id))
+              const valid =
+                !anyFilterActive ||
+                !facets ||
+                facets.tags.includes(tag.id) ||
+                active
               return (
                 <Button
                   key={tag.id}
@@ -282,6 +382,8 @@ export function ToolsBrowser() {
                   size="xs"
                   variant={active ? "default" : "outline"}
                   aria-pressed={active}
+                  disabled={!valid}
+                  className={valid ? undefined : "cursor-not-allowed"}
                   onClick={() => toggleTag(String(tag.id))}
                 >
                   #{tag.name}

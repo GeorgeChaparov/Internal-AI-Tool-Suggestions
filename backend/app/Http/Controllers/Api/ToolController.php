@@ -9,8 +9,10 @@ use App\Http\Requests\Tool\StoreToolRequest;
 use App\Http\Requests\Tool\UpdateToolRequest;
 use App\Http\Resources\ToolImageResource;
 use App\Http\Resources\ToolResource;
+use App\Models\Role;
 use App\Models\Tool;
 use App\Models\ToolImage;
+use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\ToolCounts;
 use Illuminate\Database\Eloquent\Builder;
@@ -55,6 +57,55 @@ class ToolController extends Controller
             ->withQueryString();
 
         return ToolResource::collection($tools);
+    }
+
+    public function filterOptions(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'role' => ['nullable', 'string', 'exists:roles,name'],
+            'category' => ['nullable', 'integer', 'exists:categories,id'],
+            'tags' => ['nullable', 'array'],
+            'tags.*' => ['integer', 'exists:tags,id'],
+        ]);
+
+        $user = $request->user();
+
+        $roles = Role::whereIn('id', DB::table('role_tool')
+            ->whereIn('tool_id', $this->facetQuery($user, $filters, 'role')->select('id'))
+            ->pluck('role_id'))
+            ->orderBy('name')
+            ->pluck('name');
+
+        if (isset($filters['role'])) {
+            $roles->push($filters['role']);
+        }
+
+        $categories = DB::table('category_tool')
+            ->whereIn('tool_id', $this->facetQuery($user, $filters, 'category')->select('id'))
+            ->distinct()
+            ->pluck('category_id');
+
+        if (isset($filters['category'])) {
+            $categories->push((int) $filters['category']);
+        }
+
+        $tags = DB::table('tag_tool')
+            ->whereIn('tool_id', $this->facetQuery($user, $filters, 'tags')->select('id'))
+            ->distinct()
+            ->pluck('tag_id');
+
+        foreach ($filters['tags'] ?? [] as $tagId) {
+            $tags->push((int) $tagId);
+        }
+
+        return response()->json([
+            'data' => [
+                'roles' => $roles->unique()->values()->all(),
+                'categories' => $categories->unique()->values()->all(),
+                'tags' => $tags->unique()->values()->all(),
+            ],
+        ]);
     }
 
     public function store(StoreToolRequest $request): JsonResponse
@@ -223,6 +274,17 @@ class ToolController extends Controller
     private function abortUnlessVisible(Request $request, Tool $tool): void
     {
         abort_unless($request->user()->can('view', $tool), 404);
+    }
+
+    private function facetQuery(User $user, array $filters, string $skip): Builder
+    {
+        $query = $this->toolIndexQuery($user, collect($filters)->except($skip)->all());
+
+        if ($skip !== 'tags' && ! empty($filters['tags'])) {
+            $query->whereHas('tags', fn (Builder $query) => $query->whereIn('tags.id', $filters['tags']));
+        }
+
+        return $query;
     }
 
     private function uniqueSlug(string $name, ?int $exceptId = null): string
