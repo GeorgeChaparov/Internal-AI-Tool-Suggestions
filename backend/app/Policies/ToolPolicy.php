@@ -19,6 +19,11 @@ class ToolPolicy
 
     public function delete(User $user, Tool $tool): bool
     {
-        return $this->update($user, $tool);
+        if ($user->role?->name === 'owner') {
+            return true;
+        }
+
+        return $tool->created_by === $user->id
+            && in_array($tool->status, ['pending', 'rejected'], true);
     }
 }

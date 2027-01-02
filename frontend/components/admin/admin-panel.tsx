@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { CheckIcon, XIcon } from "lucide-react"
+import { CheckIcon, Trash2Icon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
 import { AdminSubNav } from "@/components/admin/admin-sub-nav"
@@ -36,6 +36,7 @@ import {
   apiAdminTools,
   apiApproveTool,
   apiCategories,
+  apiDeleteTool,
   apiRejectTool,
   apiRoles,
   type NamedTerm,
@@ -82,6 +83,8 @@ export function AdminPanel() {
   const [rejectReason, setRejectReason] = useState("")
   const [rejecting, setRejecting] = useState(false)
   const [approvingId, setApprovingId] = useState<number | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Tool | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   useAuthGuard()
 
@@ -178,6 +181,23 @@ export function AdminPanel() {
       )
     } finally {
       setRejecting(false)
+    }
+  }
+
+  async function handleDelete() {
+    if (!deleteTarget) return
+    setDeleting(true)
+    try {
+      await apiDeleteTool(deleteTarget.id)
+      toast.success(`"${deleteTarget.name}" deleted.`)
+      setDeleteTarget(null)
+      reload()
+    } catch (err) {
+      toast.error(
+        err instanceof ApiError ? err.message : "Could not delete the tool."
+      )
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -369,6 +389,14 @@ export function AdminPanel() {
                         Reject
                       </Button>
                     )}
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => setDeleteTarget(tool)}
+                    >
+                      <Trash2Icon aria-hidden />
+                      Delete
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
@@ -429,6 +457,40 @@ export function AdminPanel() {
               disabled={rejecting || rejectReason.trim() === ""}
             >
               {rejecting ? "Rejecting..." : "Reject"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete tool</DialogTitle>
+            <DialogDescription>
+              {deleteTarget
+                ? `"${deleteTarget.name}" will be permanently deleted. This cannot be undone.`
+                : "This tool will be permanently deleted. This cannot be undone."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteTarget(null)}
+              disabled={deleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => void handleDelete()}
+              disabled={deleting}
+            >
+              {deleting ? "Deleting..." : "Delete"}
             </Button>
           </DialogFooter>
         </DialogContent>

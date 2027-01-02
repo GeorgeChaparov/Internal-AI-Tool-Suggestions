@@ -67,10 +67,17 @@ export function ToolDetail({ id }: { id: string }) {
     )
   }
 
-  const canManage =
+  const canEdit =
     !!tool &&
     !!user &&
     (user.role === "owner" || tool.author?.id === user.id)
+
+  const canDelete =
+    !!tool &&
+    !!user &&
+    (user.role === "owner" ||
+      (tool.author?.id === user.id &&
+        (tool.status === "pending" || tool.status === "rejected")))
 
   async function handleDelete() {
     if (!tool) return
@@ -101,24 +108,28 @@ export function ToolDetail({ id }: { id: string }) {
             Back to tools
           </Link>
         </Button>
-        {canManage && tool && (
+        {(canEdit || canDelete) && tool && (
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setEditOpen(true)}
-            >
-              <PencilIcon aria-hidden />
-              Edit
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => setDeleteOpen(true)}
-            >
-              <Trash2Icon aria-hidden />
-              Delete
-            </Button>
+            {canEdit && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setEditOpen(true)}
+              >
+                <PencilIcon aria-hidden />
+                Edit
+              </Button>
+            )}
+            {canDelete && (
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => setDeleteOpen(true)}
+              >
+                <Trash2Icon aria-hidden />
+                Delete
+              </Button>
+            )}
           </div>
         )}
       </div>

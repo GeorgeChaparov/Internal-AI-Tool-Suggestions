@@ -216,6 +216,30 @@ class ToolCrudTest extends TestCase
         $this->assertSoftDeleted('tools', ['id' => $tool->id]);
     }
 
+    public function test_author_cannot_delete_own_approved_tool(): void
+    {
+        $this->loginAs('elena@frontend.local')->assertOk();
+        $tool = Tool::firstWhere('name', 'GitHub Copilot');
+
+        $this->withHeaders($this->statefulHeaders())
+            ->deleteJson("/api/tools/{$tool->id}")
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('tools', ['id' => $tool->id, 'deleted_at' => null]);
+    }
+
+    public function test_author_can_delete_own_rejected_tool(): void
+    {
+        $this->loginAs('petar@backend.local')->assertOk();
+        $tool = Tool::firstWhere('name', 'Perplexity');
+
+        $this->withHeaders($this->statefulHeaders())
+            ->deleteJson("/api/tools/{$tool->id}")
+            ->assertNoContent();
+
+        $this->assertSoftDeleted('tools', ['id' => $tool->id]);
+    }
+
     public function test_owner_can_edit_and_delete_any_tool(): void
     {
         $this->loginAs('ivan@admin.local')->assertOk();
