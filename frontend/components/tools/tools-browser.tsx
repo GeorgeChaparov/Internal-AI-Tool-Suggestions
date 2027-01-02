@@ -5,12 +5,14 @@ import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { PlusIcon, RadarIcon, XIcon } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
+import { PaginationControls } from "@/components/pagination-controls"
 import { ToolCard } from "@/components/tools/tool-card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useAuthGuard } from "@/hooks/use-auth-guard"
+import { useFetchState } from "@/hooks/use-fetch-state"
 import {
-  ApiError,
   apiCategories,
   apiRoles,
   apiTags,
@@ -19,6 +21,8 @@ import {
   type Paginated,
   type Tool,
 } from "@/lib/api"
+import { SELECT_CLASS_NAME } from "@/lib/constants"
+import { formatRole } from "@/lib/roles"
 
 interface ToolFilters {
   search: string
@@ -45,9 +49,6 @@ function parseFilters(searchParams: SearchParamsLike): ToolFilters {
   }
 }
 
-const selectClassName =
-  "h-8 w-full min-w-0 cursor-pointer rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-
 export function ToolsBrowser() {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
@@ -57,13 +58,6 @@ export function ToolsBrowser() {
 
   const filters = useMemo(() => parseFilters(searchParams), [searchParams])
   const tagsKey = filters.tags.join(",")
-
-  const [response, setResponse] = useState<{
-    key: string
-    result?: Paginated<Tool>
-    error?: string
-  } | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
 
   const [roleOptions, setRoleOptions] = useState<NamedTerm[]>([])
   const [categoryOptions, setCategoryOptions] = useState<NamedTerm[]>([])
@@ -100,11 +94,7 @@ export function ToolsBrowser() {
     [router, pathname, searchParams, filters]
   )
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.replace("/login")
-    }
-  }, [authLoading, user, router])
+  useAuthGuard()
 
   useEffect(() => {
     let active = true
@@ -121,46 +111,29 @@ export function ToolsBrowser() {
     }
   }, [])
 
-  const requestKey = JSON.stringify([
-    filters.search,
-    filters.role,
-    filters.category,
-    filters.tags,
-    filters.page,
-    reloadKey,
-  ])
-
-  useEffect(() => {
-    let active = true
-    apiTools({
-      search: filters.search || undefined,
-      role: filters.role || undefined,
-      category: filters.category || undefined,
-      tags: tagsKey ? tagsKey.split(",") : undefined,
-      page: filters.page,
-    })
-      .then((data) => {
-        if (active) setResponse({ key: requestKey, result: data })
-      })
-      .catch((err: unknown) => {
-        if (!active) return
-        if (err instanceof ApiError && err.status === 401) return
-        setResponse({
-          key: requestKey,
-          error: "Could not load tools. Please try again.",
-        })
-      })
-    return () => {
-      active = false
-    }
-  }, [
-    requestKey,
-    filters.search,
-    filters.role,
-    filters.category,
-    tagsKey,
-    filters.page,
-  ])
+  const {
+    data: result,
+    error,
+    loading,
+    reload,
+  } = useFetchState<Paginated<Tool>>({
+    key: JSON.stringify([
+      filters.search,
+      filters.role,
+      filters.category,
+      filters.tags,
+      filters.page,
+    ]),
+    errorMessage: "Could not load tools. Please try again.",
+    fetcher: () =>
+      apiTools({
+        search: filters.search || undefined,
+        role: filters.role || undefined,
+        category: filters.category || undefined,
+        tags: tagsKey ? tagsKey.split(",") : undefined,
+        page: filters.page,
+      }),
+  })
 
   useEffect(() => {
     if (searchInput === filters.search) return
@@ -189,10 +162,6 @@ export function ToolsBrowser() {
       </div>
     )
   }
-
-  const loading = response === null || response.key !== requestKey
-  const result = !loading && response?.result ? response.result : null
-  const error = !loading && response?.error ? response.error : null
 
   const hasActiveFilters =
     filters.search !== "" ||
@@ -254,12 +223,12 @@ export function ToolsBrowser() {
             id="tool-role"
             value={filters.role}
             onChange={(event) => updateFilters({ role: event.target.value })}
-            className={selectClassName}
+            className={SELECT_CLASS_NAME}
           >
             <option value="">All roles</option>
             {roleOptions.map((role) => (
               <option key={role.id} value={role.name}>
-                {role.name.replace(/_/g, " ")}
+                {formatRole(role.name)}
               </option>
             ))}
           </select>
@@ -272,7 +241,7 @@ export function ToolsBrowser() {
             onChange={(event) =>
               updateFilters({ category: event.target.value })
             }
-            className={selectClassName}
+            className={SELECT_CLASS_NAME}
           >
             <option value="">All categories</option>
             {categoryOptions.map((category) => (
@@ -333,7 +302,7 @@ export function ToolsBrowser() {
             variant="outline"
             size="sm"
             className="mt-3"
-            onClick={() => setReloadKey((key) => key + 1)}
+            onClick={reload}
           >
             Retry
           </Button>
@@ -346,27 +315,12 @@ export function ToolsBrowser() {
             ))}
           </div>
           {result.meta.last_page > 1 && (
-            <div className="mt-6 flex items-center justify-center gap-3">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={filters.page <= 1}
-                onClick={() => updateFilters({ page: filters.page - 1 })}
-              >
-                Previous
-              </Button>
-              <span className="font-console text-xs uppercase tracking-wider text-muted-foreground">
-                Page {result.meta.current_page} of {result.meta.last_page}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={filters.page >= result.meta.last_page}
-                onClick={() => updateFilters({ page: filters.page + 1 })}
-              >
-                Next
-              </Button>
-            </div>
+            <PaginationControls
+              page={filters.page}
+              lastPage={result.meta.last_page}
+              onPageChange={(next) => updateFilters({ page: next })}
+              labelClassName="font-console text-xs uppercase tracking-wider text-muted-foreground"
+            />
           )}
         </>
       ) : (

@@ -1,16 +1,15 @@
 "use client"
 
 import { useEffect, useState, type ReactNode } from "react"
-import { useRouter } from "next/navigation"
 import { CheckIcon, ClockIcon, XIcon } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
+import { Loading } from "@/components/loading"
 import { Badge } from "@/components/ui/badge"
+import { useAuthGuard } from "@/hooks/use-auth-guard"
 import { apiDashboard, apiTools, type Tool, type ToolCounts } from "@/lib/api"
+import { READOUT_LABEL } from "@/lib/constants"
 import { formatRole } from "@/lib/roles"
 import { ToolCard } from "@/components/tools/tool-card"
-
-const READOUT_LABEL =
-  "font-console text-[10px] uppercase tracking-wider text-muted-foreground"
 
 function ReadoutTile({
   label,
@@ -39,17 +38,12 @@ function ReadoutTile({
 
 export default function DashboardPage() {
   const { user, loading } = useAuth()
-  const router = useRouter()
   const [counts, setCounts] = useState<ToolCounts | null>(null)
   const [recommended, setRecommended] = useState<Tool[] | "loading" | null>(
     "loading"
   )
 
-  useEffect(() => {
-    if (!loading && !user) {
-      router.replace("/login")
-    }
-  }, [loading, user, router])
+  useAuthGuard()
 
   useEffect(() => {
     if (!user) return
@@ -83,11 +77,7 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <main className="flex flex-1 items-center justify-center px-4 py-16">
-        <p className="font-console text-xs uppercase tracking-widest text-accent-cyan">
-          Loading...
-        </p>
-      </main>
+      <Loading className="font-console text-xs uppercase tracking-widest text-accent-cyan" />
     )
   }
 

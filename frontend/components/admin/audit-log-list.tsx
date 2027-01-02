@@ -1,16 +1,17 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
-import Link from "next/link"
+import { useMemo } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useAuth } from "@/components/auth-provider"
-import { Button } from "@/components/ui/button"
+import { AdminSubNav } from "@/components/admin/admin-sub-nav"
+import { OwnerOnlyNotice } from "@/components/admin/owner-only-notice"
+import { EmptyState } from "@/components/empty-state"
+import { ErrorState } from "@/components/error-state"
+import { Loading } from "@/components/loading"
+import { PaginationControls } from "@/components/pagination-controls"
+import { useAuthGuard } from "@/hooks/use-auth-guard"
+import { useFetchState } from "@/hooks/use-fetch-state"
 import {
-  Card,
-  CardContent,
-} from "@/components/ui/card"
-import {
-  ApiError,
   apiAuditLogs,
   type AuditLogEntry,
   type Paginated,
@@ -52,40 +53,19 @@ export function AuditLogList() {
     return Number.isInteger(value) && value > 0 ? value : 1
   }, [searchParams])
 
-  const [response, setResponse] = useState<{
-    key: string
-    result?: Paginated<AuditLogEntry>
-    error?: string
-  } | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
+  useAuthGuard()
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.replace("/login")
-    }
-  }, [authLoading, user, router])
-
-  const requestKey = JSON.stringify([page, reloadKey])
-
-  useEffect(() => {
-    if (!user || user.role !== "owner") return
-    let active = true
-    apiAuditLogs(page)
-      .then((data) => {
-        if (active) setResponse({ key: requestKey, result: data })
-      })
-      .catch((err: unknown) => {
-        if (!active) return
-        if (err instanceof ApiError && err.status === 401) return
-        setResponse({
-          key: requestKey,
-          error: "Could not load the audit log. Please try again.",
-        })
-      })
-    return () => {
-      active = false
-    }
-  }, [requestKey, user, page])
+  const {
+    data: result,
+    error,
+    loading,
+    reload,
+  } = useFetchState<Paginated<AuditLogEntry>>({
+    key: String(page),
+    enabled: user?.role === "owner",
+    errorMessage: "Could not load the audit log. Please try again.",
+    fetcher: () => apiAuditLogs(page),
+  })
 
   function updatePage(next: number) {
     const params = new URLSearchParams(searchParams.toString())
@@ -96,28 +76,12 @@ export function AuditLogList() {
   }
 
   if (authLoading || !user) {
-    return (
-      <main className="flex flex-1 items-center justify-center px-4 py-16">
-        Loading...
-      </main>
-    )
+    return <Loading />
   }
 
   if (user.role !== "owner") {
-    return (
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-16">
-        <Card>
-          <CardContent className="p-8 text-center">
-            <p className="font-medium">This area is for the owner only.</p>
-          </CardContent>
-        </Card>
-      </main>
-    )
+    return <OwnerOnlyNotice />
   }
-
-  const loading = response === null || response.key !== requestKey
-  const result = !loading && response?.result ? response.result : null
-  const error = !loading && response?.error ? response.error : null
 
   return (
     <main className="relative mx-auto w-full max-w-5xl flex-1 px-4 py-8">
@@ -146,27 +110,7 @@ export function AuditLogList() {
               </p>
             )}
           </div>
-          <nav className="flex items-center gap-1" aria-label="Admin sections">
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/admin" className="text-muted-foreground hover:text-foreground">
-                Tools
-              </Link>
-            </Button>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/admin/users" className="text-muted-foreground hover:text-foreground">
-                Users
-              </Link>
-            </Button>
-            <Button asChild variant="ghost" size="sm">
-              <Link
-                href="/admin/audit-logs"
-                aria-current="page"
-                className="border-b-2 border-accent-cyan bg-accent-cyan/10 text-accent-cyan hover:bg-accent-cyan/15 hover:text-accent-cyan"
-              >
-                Audit log
-              </Link>
-            </Button>
-          </nav>
+          <AdminSubNav activeHref="/admin/audit-logs" />
         </div>
         <div aria-hidden className="divider-angle mt-4" />
       </header>
@@ -178,20 +122,7 @@ export function AuditLogList() {
           ))}
         </div>
       ) : error ? (
-        <div className="clip-chamfer-sm border border-destructive/30 bg-destructive/5 p-8 text-center">
-          <p className="font-console text-[10px] uppercase tracking-[0.3em] text-destructive">
-            {'// Signal corrupted'}
-          </p>
-          <p className="mt-2 font-medium">{error}</p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-3"
-            onClick={() => setReloadKey((key) => key + 1)}
-          >
-            Retry
-          </Button>
-        </div>
+        <ErrorState message={error} onRetry={reload} />
       ) : result && result.data.length > 0 ? (
         <>
           <div className="clip-chamfer-sm overflow-x-auto border bg-card/60">
@@ -260,36 +191,18 @@ export function AuditLogList() {
             </table>
           </div>
           {result.meta.last_page > 1 && (
-            <div className="mt-6 flex items-center justify-center gap-3">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => updatePage(page - 1)}
-              >
-                Previous
-              </Button>
-              <span className="font-console text-xs text-muted-foreground">
-                Page {result.meta.current_page} of {result.meta.last_page}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= result.meta.last_page}
-                onClick={() => updatePage(page + 1)}
-              >
-                Next
-              </Button>
-            </div>
+            <PaginationControls
+              page={page}
+              lastPage={result.meta.last_page}
+              onPageChange={updatePage}
+            />
           )}
         </>
       ) : (
-        <div className="clip-chamfer-sm border bg-card/60 p-8 text-center">
-          <p className="font-console text-[10px] uppercase tracking-[0.3em] text-accent-cyan">
-            {'// Ledger empty'}
-          </p>
-          <p className="mt-2 font-medium">No audit log entries.</p>
-        </div>
+        <EmptyState
+          label="// Ledger empty"
+          message="No audit log entries."
+        />
       )}
     </main>
   )

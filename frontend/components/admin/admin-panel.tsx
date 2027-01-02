@@ -6,6 +6,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { CheckIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
+import { AdminSubNav } from "@/components/admin/admin-sub-nav"
+import { OwnerOnlyNotice } from "@/components/admin/owner-only-notice"
+import { EmptyState } from "@/components/empty-state"
+import { ErrorState } from "@/components/error-state"
+import { Loading } from "@/components/loading"
+import { PaginationControls } from "@/components/pagination-controls"
 import { StatusBadge } from "@/components/tools/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,6 +29,8 @@ import {
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { useAuthGuard } from "@/hooks/use-auth-guard"
+import { useFetchState } from "@/hooks/use-fetch-state"
 import {
   ApiError,
   apiAdminTools,
@@ -34,6 +42,7 @@ import {
   type Paginated,
   type Tool,
 } from "@/lib/api"
+import { SELECT_CLASS_NAME } from "@/lib/constants"
 import { formatRole } from "@/lib/roles"
 
 interface AdminFilters {
@@ -58,9 +67,6 @@ function parseFilters(searchParams: SearchParamsLike): AdminFilters {
   }
 }
 
-const selectClassName =
-  "h-8 w-full min-w-0 cursor-pointer rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-
 export function AdminPanel() {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
@@ -68,13 +74,6 @@ export function AdminPanel() {
   const searchParams = useSearchParams()
 
   const filters = useMemo(() => parseFilters(searchParams), [searchParams])
-
-  const [response, setResponse] = useState<{
-    key: string
-    result?: Paginated<Tool>
-    error?: string
-  } | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
 
   const [roleOptions, setRoleOptions] = useState<NamedTerm[]>([])
   const [categoryOptions, setCategoryOptions] = useState<NamedTerm[]>([])
@@ -84,11 +83,7 @@ export function AdminPanel() {
   const [rejecting, setRejecting] = useState(false)
   const [approvingId, setApprovingId] = useState<number | null>(null)
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.replace("/login")
-    }
-  }, [authLoading, user, router])
+  useAuthGuard()
 
   useEffect(() => {
     let active = true
@@ -104,38 +99,28 @@ export function AdminPanel() {
     }
   }, [])
 
-  const requestKey = JSON.stringify([
-    filters.status,
-    filters.role,
-    filters.category,
-    filters.page,
-    reloadKey,
-  ])
-
-  useEffect(() => {
-    if (!user || user.role !== "owner") return
-    let active = true
-    apiAdminTools({
-      status: filters.status || undefined,
-      role: filters.role || undefined,
-      category: filters.category || undefined,
-      page: filters.page,
-    })
-      .then((data) => {
-        if (active) setResponse({ key: requestKey, result: data })
-      })
-      .catch((err: unknown) => {
-        if (!active) return
-        if (err instanceof ApiError && err.status === 401) return
-        setResponse({
-          key: requestKey,
-          error: "Could not load tools. Please try again.",
-        })
-      })
-    return () => {
-      active = false
-    }
-  }, [requestKey, user, filters.status, filters.role, filters.category, filters.page])
+  const {
+    data: result,
+    error,
+    loading,
+    reload,
+  } = useFetchState<Paginated<Tool>>({
+    key: JSON.stringify([
+      filters.status,
+      filters.role,
+      filters.category,
+      filters.page,
+    ]),
+    enabled: user?.role === "owner",
+    errorMessage: "Could not load tools. Please try again.",
+    fetcher: () =>
+      apiAdminTools({
+        status: filters.status || undefined,
+        role: filters.role || undefined,
+        category: filters.category || undefined,
+        page: filters.page,
+      }),
+  })
 
   const updateFilters = useCallback(
     (patch: Partial<AdminFilters>) => {
@@ -164,7 +149,7 @@ export function AdminPanel() {
     try {
       await apiApproveTool(tool.id)
       toast.success(`"${tool.name}" approved.`)
-      setReloadKey((key) => key + 1)
+      reload()
     } catch (err) {
       toast.error(
         err instanceof ApiError ? err.message : "Could not approve the tool."
@@ -186,7 +171,7 @@ export function AdminPanel() {
       await apiRejectTool(rejectTarget.id, rejectReason.trim())
       toast.success(`"${rejectTarget.name}" rejected.`)
       setRejectTarget(null)
-      setReloadKey((key) => key + 1)
+      reload()
     } catch (err) {
       toast.error(
         err instanceof ApiError ? err.message : "Could not reject the tool."
@@ -197,28 +182,12 @@ export function AdminPanel() {
   }
 
   if (authLoading || !user) {
-    return (
-      <main className="flex flex-1 items-center justify-center px-4 py-16">
-        Loading...
-      </main>
-    )
+    return <Loading />
   }
 
   if (user.role !== "owner") {
-    return (
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-16">
-        <Card>
-          <CardContent className="p-8 text-center">
-            <p className="font-medium">This area is for the owner only.</p>
-          </CardContent>
-        </Card>
-      </main>
-    )
+    return <OwnerOnlyNotice />
   }
-
-  const loading = response === null || response.key !== requestKey
-  const result = !loading && response?.result ? response.result : null
-  const error = !loading && response?.error ? response.error : null
 
   const hasActiveFilters =
     filters.status !== "" || filters.role !== "" || filters.category !== ""
@@ -250,27 +219,7 @@ export function AdminPanel() {
               </p>
             )}
           </div>
-          <nav className="flex items-center gap-1" aria-label="Admin sections">
-            <Button asChild variant="ghost" size="sm">
-              <Link
-                href="/admin"
-                aria-current="page"
-                className="border-b-2 border-accent-cyan bg-accent-cyan/10 text-accent-cyan hover:bg-accent-cyan/15 hover:text-accent-cyan"
-              >
-                Tools
-              </Link>
-            </Button>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/admin/users" className="text-muted-foreground hover:text-foreground">
-                Users
-              </Link>
-            </Button>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/admin/audit-logs" className="text-muted-foreground hover:text-foreground">
-                Audit log
-              </Link>
-            </Button>
-          </nav>
+          <AdminSubNav activeHref="/admin" />
         </div>
         <div aria-hidden className="divider-angle mt-4" />
       </header>
@@ -285,7 +234,7 @@ export function AdminPanel() {
             id="admin-status"
             value={filters.status}
             onChange={(event) => updateFilters({ status: event.target.value })}
-            className={selectClassName}
+            className={SELECT_CLASS_NAME}
           >
             <option value="">All statuses</option>
             <option value="pending">Pending</option>
@@ -299,12 +248,12 @@ export function AdminPanel() {
             id="admin-role"
             value={filters.role}
             onChange={(event) => updateFilters({ role: event.target.value })}
-            className={selectClassName}
+            className={SELECT_CLASS_NAME}
           >
             <option value="">All roles</option>
             {roleOptions.map((role) => (
               <option key={role.id} value={role.name}>
-                {role.name.replace(/_/g, " ")}
+                {formatRole(role.name)}
               </option>
             ))}
           </select>
@@ -317,7 +266,7 @@ export function AdminPanel() {
             onChange={(event) =>
               updateFilters({ category: event.target.value })
             }
-            className={selectClassName}
+            className={SELECT_CLASS_NAME}
           >
             <option value="">All categories</option>
             {categoryOptions.map((category) => (
@@ -348,20 +297,7 @@ export function AdminPanel() {
           ))}
         </div>
       ) : error ? (
-        <div className="clip-chamfer-sm border border-destructive/30 bg-destructive/5 p-8 text-center">
-          <p className="font-console text-[10px] uppercase tracking-[0.3em] text-destructive">
-            {'// Signal corrupted'}
-          </p>
-          <p className="mt-2 font-medium">{error}</p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-3"
-            onClick={() => setReloadKey((key) => key + 1)}
-          >
-            Retry
-          </Button>
-        </div>
+        <ErrorState message={error} onRetry={reload} />
       ) : result && result.data.length > 0 ? (
         <>
           <div className="grid gap-3">
@@ -439,41 +375,19 @@ export function AdminPanel() {
             ))}
           </div>
           {result.meta.last_page > 1 && (
-            <div className="mt-6 flex items-center justify-center gap-3">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={filters.page <= 1}
-                onClick={() => updateFilters({ page: filters.page - 1 })}
-              >
-                Previous
-              </Button>
-              <span className="font-console text-xs text-muted-foreground">
-                Page {result.meta.current_page} of {result.meta.last_page}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={filters.page >= result.meta.last_page}
-                onClick={() => updateFilters({ page: filters.page + 1 })}
-              >
-                Next
-              </Button>
-            </div>
+            <PaginationControls
+              page={filters.page}
+              lastPage={result.meta.last_page}
+              onPageChange={(next) => updateFilters({ page: next })}
+            />
           )}
         </>
       ) : (
-        <div className="clip-chamfer-sm border bg-card/60 p-8 text-center">
-          <p className="font-console text-[10px] uppercase tracking-[0.3em] text-accent-cyan">
-            {'// Scan complete'}
-          </p>
-          <p className="mt-2 font-medium">No tools found.</p>
-          {hasActiveFilters && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              Try changing or clearing the filters.
-            </p>
-          )}
-        </div>
+        <EmptyState
+          label="// Scan complete"
+          message="No tools found."
+          hint={hasActiveFilters ? "Try changing or clearing the filters." : undefined}
+        />
       )}
 
       <Dialog

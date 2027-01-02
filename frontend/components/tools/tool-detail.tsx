@@ -1,11 +1,12 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowLeftIcon, ExternalLinkIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
+import { Loading } from "@/components/loading"
 import { StatusBadge } from "@/components/tools/status-badge"
 import { ToolForm } from "@/components/tools/tool-form"
 import { Badge } from "@/components/ui/badge"
@@ -24,11 +25,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
+import { useAuthGuard } from "@/hooks/use-auth-guard"
+import { useFetchState } from "@/hooks/use-fetch-state"
 import { ApiError, apiDeleteTool, apiTool, type Tool } from "@/lib/api"
+import { READOUT_LABEL } from "@/lib/constants"
 import { formatRole } from "@/lib/roles"
-
-const READOUT_LABEL =
-  "font-console text-[10px] uppercase tracking-[0.2em] text-accent-cyan/80"
 
 const SECTION_LABEL =
   "font-console text-xs uppercase tracking-wider text-muted-foreground"
@@ -41,59 +42,31 @@ export function ToolDetail({ id }: { id: string }) {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
 
-  const [response, setResponse] = useState<{
-    key: string
-    tool?: Tool
-    notFound?: boolean
-    error?: boolean
-  } | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.replace("/login")
-    }
-  }, [authLoading, user, router])
+  useAuthGuard()
 
-  const requestKey = `${id}:${reloadKey}`
-
-  useEffect(() => {
-    if (!user) return
-    let active = true
-    apiTool(Number(id))
-      .then((data) => {
-        if (active) setResponse({ key: requestKey, tool: data })
-      })
-      .catch((err: unknown) => {
-        if (!active) return
-        if (err instanceof ApiError && err.status === 404) {
-          setResponse({ key: requestKey, notFound: true })
-        } else if (!(err instanceof ApiError && err.status === 401)) {
-          setResponse({ key: requestKey, error: true })
-        }
-      })
-    return () => {
-      active = false
-    }
-  }, [requestKey, id, user])
+  const {
+    data: tool,
+    notFound,
+    error,
+    loading,
+    reload,
+  } = useFetchState<Tool>({
+    key: id,
+    enabled: !!user,
+    notFoundStatus: 404,
+    fetcher: () => apiTool(Number(id)),
+  })
 
   if (authLoading || !user) {
     return (
-      <main className="flex flex-1 items-center justify-center px-4 py-16">
-        <p className="font-console text-xs uppercase tracking-[0.3em] text-muted-foreground">
-          Loading...
-        </p>
-      </main>
+      <Loading className="font-console text-xs uppercase tracking-[0.3em] text-muted-foreground" />
     )
   }
 
-  const loading = response === null || response.key !== requestKey
-  const tool = !loading && response?.tool ? response.tool : null
-  const notFound = !loading && response?.notFound === true
-  const error = !loading && response?.error === true
   const canManage =
     !!tool &&
     !!user &&
@@ -175,7 +148,7 @@ export function ToolDetail({ id }: { id: string }) {
               variant="outline"
               size="sm"
               className="mt-3"
-              onClick={() => setReloadKey((key) => key + 1)}
+              onClick={reload}
             >
               Retry
             </Button>
@@ -367,7 +340,7 @@ export function ToolDetail({ id }: { id: string }) {
               tool={tool}
               onSaved={() => {
                 setEditOpen(false)
-                setReloadKey((key) => key + 1)
+                reload()
               }}
               onCancel={() => setEditOpen(false)}
             />

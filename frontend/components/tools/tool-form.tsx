@@ -24,6 +24,7 @@ import {
   type ToolImage,
   type ToolPayload,
 } from "@/lib/api"
+import { SELECT_CLASS_NAME } from "@/lib/constants"
 import { formatRole } from "@/lib/roles"
 
 const LINK_TYPES = ["example", "video", "docs", "other"]
@@ -31,9 +32,6 @@ const DIFFICULTIES = ["beginner", "intermediate", "advanced"]
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"]
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024
 const MAX_IMAGES = 5
-
-const selectClassName =
-  "h-8 w-full min-w-0 cursor-pointer rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
 
 const GROUP_LABEL =
   "font-console text-xs uppercase tracking-wider text-muted-foreground"
@@ -512,7 +510,7 @@ export function ToolForm({ tool, onSaved, onCancel }: ToolFormProps) {
             id="tool-difficulty"
             value={difficulty}
             onChange={(event) => setDifficulty(event.target.value)}
-            className={selectClassName}
+            className={SELECT_CLASS_NAME}
           >
             <option value="">Not set</option>
             {DIFFICULTIES.map((level) => (
@@ -612,7 +610,7 @@ export function ToolForm({ tool, onSaved, onCancel }: ToolFormProps) {
                 onChange={(event) =>
                   updateLink(index, { type: event.target.value })
                 }
-                className={`${selectClassName} w-28`}
+                className={`${SELECT_CLASS_NAME} w-28`}
                 aria-label="Link type"
               >
                 {LINK_TYPES.map((type) => (

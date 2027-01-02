@@ -1,26 +1,19 @@
 "use client"
 
-import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/components/auth-provider"
+import { Loading } from "@/components/loading"
 import { ToolForm } from "@/components/tools/tool-form"
+import { useAuthGuard } from "@/hooks/use-auth-guard"
 
 export function NewToolPage() {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.replace("/login")
-    }
-  }, [authLoading, user, router])
+  useAuthGuard()
 
   if (authLoading || !user) {
-    return (
-      <main className="flex flex-1 items-center justify-center px-4 py-16">
-        Loading...
-      </main>
-    )
+    return <Loading />
   }
 
   return (

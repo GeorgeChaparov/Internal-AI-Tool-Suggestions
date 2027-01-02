@@ -1,17 +1,18 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { PencilIcon, PlusIcon, ShieldXIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
+import { AdminSubNav } from "@/components/admin/admin-sub-nav"
+import { OwnerOnlyNotice } from "@/components/admin/owner-only-notice"
+import { EmptyState } from "@/components/empty-state"
+import { ErrorState } from "@/components/error-state"
+import { Loading } from "@/components/loading"
+import { PaginationControls } from "@/components/pagination-controls"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card"
 import {
   Dialog,
   DialogContent,
@@ -22,6 +23,8 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useAuthGuard } from "@/hooks/use-auth-guard"
+import { useFetchState } from "@/hooks/use-fetch-state"
 import {
   ApiError,
   apiAdminUsers,
@@ -33,6 +36,7 @@ import {
   type NamedTerm,
   type Paginated,
 } from "@/lib/api"
+import { SELECT_CLASS_NAME } from "@/lib/constants"
 import { formatRole } from "@/lib/roles"
 
 interface UserFilters {
@@ -54,9 +58,6 @@ function parseFilters(searchParams: SearchParamsLike): UserFilters {
     page: Number.isInteger(page) && page > 0 ? page : 1,
   }
 }
-
-const selectClassName =
-  "h-8 w-full min-w-0 cursor-pointer rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
 
 function errorMessage(err: unknown, fallback: string): string {
   return err instanceof ApiError ? err.message : fallback
@@ -177,7 +178,7 @@ function UserFormDialog({ user, roleOptions, onClose, onSaved }: UserFormDialogP
               id="user-role"
               value={role}
               onChange={(event) => setRole(event.target.value)}
-              className={selectClassName}
+              className={SELECT_CLASS_NAME}
               aria-invalid={fieldError(fieldErrors, "role") !== undefined}
             >
               <option value="">Select a role...</option>
@@ -218,7 +219,7 @@ function UserFormDialog({ user, roleOptions, onClose, onSaved }: UserFormDialogP
                 id="user-active"
                 value={isActive ? "active" : "inactive"}
                 onChange={(event) => setIsActive(event.target.value === "active")}
-                className={selectClassName}
+                className={SELECT_CLASS_NAME}
               >
                 <option value="active">Active</option>
                 <option value="inactive">Deactivated</option>
@@ -291,13 +292,6 @@ export function UsersPanel() {
 
   const filters = useMemo(() => parseFilters(searchParams), [searchParams])
 
-  const [response, setResponse] = useState<{
-    key: string
-    result?: Paginated<AdminUser>
-    error?: string
-  } | null>(null)
-  const [reloadKey, setReloadKey] = useState(0)
-
   const [roleOptions, setRoleOptions] = useState<NamedTerm[]>([])
 
   const [searchInput, setSearchInput] = useState(filters.search)
@@ -311,11 +305,7 @@ export function UsersPanel() {
   const [resetTarget, setResetTarget] = useState<AdminUser | null>(null)
   const [togglingId, setTogglingId] = useState<number | null>(null)
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.replace("/login")
-    }
-  }, [authLoading, user, router])
+  useAuthGuard()
 
   useEffect(() => {
     let active = true
@@ -350,31 +340,22 @@ export function UsersPanel() {
     [router, pathname, searchParams, filters]
   )
 
-  const requestKey = JSON.stringify([filters.search, filters.role, filters.page, reloadKey])
-
-  useEffect(() => {
-    if (!user || user.role !== "owner") return
-    let active = true
-    apiAdminUsers({
-      search: filters.search || undefined,
-      role: filters.role || undefined,
-      page: filters.page,
-    })
-      .then((data) => {
-        if (active) setResponse({ key: requestKey, result: data })
-      })
-      .catch((err: unknown) => {
-        if (!active) return
-        if (err instanceof ApiError && err.status === 401) return
-        setResponse({
-          key: requestKey,
-          error: "Could not load users. Please try again.",
-        })
-      })
-    return () => {
-      active = false
-    }
-  }, [requestKey, user, filters.search, filters.role, filters.page])
+  const {
+    data: result,
+    error,
+    loading,
+    reload,
+  } = useFetchState<Paginated<AdminUser>>({
+    key: JSON.stringify([filters.search, filters.role, filters.page]),
+    enabled: user?.role === "owner",
+    errorMessage: "Could not load users. Please try again.",
+    fetcher: () =>
+      apiAdminUsers({
+        search: filters.search || undefined,
+        role: filters.role || undefined,
+        page: filters.page,
+      }),
+  })
 
   useEffect(() => {
     if (searchInput === filters.search) return
@@ -389,7 +370,7 @@ export function UsersPanel() {
       toast.success(
         target.is_active ? `"${target.name}" deactivated.` : `"${target.name}" reactivated.`
       )
-      setReloadKey((key) => key + 1)
+      reload()
     } catch (err) {
       toast.error(errorMessage(err, "Could not update the user."))
     } finally {
@@ -401,7 +382,7 @@ export function UsersPanel() {
     try {
       await apiResetUser2fa(target.id)
       toast.success(`2FA reset for "${target.name}".`)
-      setReloadKey((key) => key + 1)
+      reload()
       return true
     } catch (err) {
       toast.error(errorMessage(err, "Could not reset 2FA."))
@@ -410,28 +391,12 @@ export function UsersPanel() {
   }
 
   if (authLoading || !user) {
-    return (
-      <main className="flex flex-1 items-center justify-center px-4 py-16">
-        Loading...
-      </main>
-    )
+    return <Loading />
   }
 
   if (user.role !== "owner") {
-    return (
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-16">
-        <Card>
-          <CardContent className="p-8 text-center">
-            <p className="font-medium">This area is for the owner only.</p>
-          </CardContent>
-        </Card>
-      </main>
-    )
+    return <OwnerOnlyNotice />
   }
-
-  const loading = response === null || response.key !== requestKey
-  const result = !loading && response?.result ? response.result : null
-  const error = !loading && response?.error ? response.error : null
 
   const hasActiveFilters = filters.search !== "" || filters.role !== ""
 
@@ -463,27 +428,7 @@ export function UsersPanel() {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <nav className="flex items-center gap-1" aria-label="Admin sections">
-              <Button asChild variant="ghost" size="sm">
-                <Link href="/admin" className="text-muted-foreground hover:text-foreground">
-                  Tools
-                </Link>
-              </Button>
-              <Button asChild variant="ghost" size="sm">
-                <Link
-                  href="/admin/users"
-                  aria-current="page"
-                  className="border-b-2 border-accent-cyan bg-accent-cyan/10 text-accent-cyan hover:bg-accent-cyan/15 hover:text-accent-cyan"
-                >
-                  Users
-                </Link>
-              </Button>
-              <Button asChild variant="ghost" size="sm">
-                <Link href="/admin/audit-logs" className="text-muted-foreground hover:text-foreground">
-                  Audit log
-                </Link>
-              </Button>
-            </nav>
+            <AdminSubNav activeHref="/admin/users" />
             <Button size="sm" onClick={() => setFormDialog({ user: null })}>
               <PlusIcon aria-hidden />
               Add user
@@ -525,7 +470,7 @@ export function UsersPanel() {
             id="user-role-filter"
             value={filters.role}
             onChange={(event) => updateFilters({ role: event.target.value })}
-            className={selectClassName}
+            className={SELECT_CLASS_NAME}
           >
             <option value="">All roles</option>
             {roleOptions.map((option) => (
@@ -556,20 +501,7 @@ export function UsersPanel() {
           ))}
         </div>
       ) : error ? (
-        <div className="clip-chamfer-sm border border-destructive/30 bg-destructive/5 p-8 text-center">
-          <p className="font-console text-[10px] uppercase tracking-[0.3em] text-destructive">
-            {'// Signal corrupted'}
-          </p>
-          <p className="mt-2 font-medium">{error}</p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-3"
-            onClick={() => setReloadKey((key) => key + 1)}
-          >
-            Retry
-          </Button>
-        </div>
+        <ErrorState message={error} onRetry={reload} />
       ) : result && result.data.length > 0 ? (
         <>
           <div className="clip-chamfer-sm overflow-x-auto border bg-card/60">
@@ -645,41 +577,19 @@ export function UsersPanel() {
             </table>
           </div>
           {result.meta.last_page > 1 && (
-            <div className="mt-6 flex items-center justify-center gap-3">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={filters.page <= 1}
-                onClick={() => updateFilters({ page: filters.page - 1 })}
-              >
-                Previous
-              </Button>
-              <span className="font-console text-xs text-muted-foreground">
-                Page {result.meta.current_page} of {result.meta.last_page}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={filters.page >= result.meta.last_page}
-                onClick={() => updateFilters({ page: filters.page + 1 })}
-              >
-                Next
-              </Button>
-            </div>
+            <PaginationControls
+              page={filters.page}
+              lastPage={result.meta.last_page}
+              onPageChange={(next) => updateFilters({ page: next })}
+            />
           )}
         </>
       ) : (
-        <div className="clip-chamfer-sm border bg-card/60 p-8 text-center">
-          <p className="font-console text-[10px] uppercase tracking-[0.3em] text-accent-cyan">
-            {'// Scan complete'}
-          </p>
-          <p className="mt-2 font-medium">No users found.</p>
-          {hasActiveFilters && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              Try changing or clearing the filters.
-            </p>
-          )}
-        </div>
+        <EmptyState
+          label="// Scan complete"
+          message="No users found."
+          hint={hasActiveFilters ? "Try changing or clearing the filters." : undefined}
+        />
       )}
 
       {formDialog && (
@@ -687,7 +597,7 @@ export function UsersPanel() {
           user={formDialog.user}
           roleOptions={roleOptions}
           onClose={() => setFormDialog(null)}
-          onSaved={() => setReloadKey((key) => key + 1)}
+          onSaved={() => reload()}
         />
       )}
 

@@ -373,15 +373,7 @@ export async function apiAuditLogs(
   return request<Paginated<AuditLogEntry>>(`/admin/audit-logs${query}`)
 }
 
-export interface AdminUser {
-  id: number
-  name: string
-  email: string
-  role: string
-  two_factor_method: string | null
-  is_active: boolean
-  created_at: string
-}
+export type AdminUser = User
 
 export interface AdminUserFilters {
   search?: string

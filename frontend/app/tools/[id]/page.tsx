@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 import { ToolDetail } from "@/components/tools/tool-detail"
+import { Loading } from "@/components/loading"
 
 export default function ToolDetailPage({
   params,
@@ -9,11 +10,7 @@ export default function ToolDetailPage({
   return (
     <Suspense
       fallback={
-        <main className="flex flex-1 items-center justify-center px-4 py-16">
-          <p className="font-console text-xs uppercase tracking-[0.3em] text-muted-foreground">
-            Loading...
-          </p>
-        </main>
+        <Loading className="font-console text-xs uppercase tracking-[0.3em] text-muted-foreground" />
       }
     >
       <ToolDetailSection params={params} />

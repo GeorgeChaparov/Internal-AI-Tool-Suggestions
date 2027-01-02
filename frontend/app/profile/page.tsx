@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useAuth } from "@/components/auth-provider"
+import { Loading } from "@/components/loading"
 import { TwoFactorCard } from "@/components/profile/two-factor-card"
 import { StatusBadge } from "@/components/tools/status-badge"
 import { Badge } from "@/components/ui/badge"
@@ -14,19 +14,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { useAuthGuard } from "@/hooks/use-auth-guard"
 import { apiProfileTools, type Tool } from "@/lib/api"
 import { formatRole } from "@/lib/roles"
 
 export default function ProfilePage() {
   const { user, loading } = useAuth()
-  const router = useRouter()
   const [tools, setTools] = useState<Tool[] | null>(null)
 
-  useEffect(() => {
-    if (!loading && !user) {
-      router.replace("/login")
-    }
-  }, [loading, user, router])
+  useAuthGuard()
 
   useEffect(() => {
     if (!user) return
@@ -45,11 +41,7 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <main className="flex flex-1 items-center justify-center px-4 py-16">
-        <p className="font-console text-xs uppercase tracking-widest text-accent-cyan">
-          Loading...
-        </p>
-      </main>
+      <Loading className="font-console text-xs uppercase tracking-widest text-accent-cyan" />
     )
   }
 
