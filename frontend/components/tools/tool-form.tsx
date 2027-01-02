@@ -35,6 +35,11 @@ const MAX_IMAGES = 5
 const selectClassName =
   "h-8 w-full min-w-0 cursor-pointer rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
 
+const GROUP_LABEL =
+  "font-console text-xs uppercase tracking-wider text-muted-foreground"
+
+const HINT_TEXT = "font-console text-[10px] text-muted-foreground"
+
 interface LinkDraft {
   type: string
   url: string
@@ -390,316 +395,373 @@ export function ToolForm({ tool, onSaved, onCancel }: ToolFormProps) {
     MAX_IMAGES - existingImages.length - newImages.length
 
   return (
-    <form onSubmit={(event) => void handleSubmit(event)} className="grid gap-4">
-      <div className="grid gap-1.5">
-        <Label htmlFor="tool-name">Name</Label>
-        <Input
-          id="tool-name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          aria-invalid={fieldError(fieldErrors, "name") !== undefined}
-        />
-        {fieldError(fieldErrors, "name") && (
-          <p className="text-sm text-destructive">
-            {fieldError(fieldErrors, "name")}
-          </p>
-        )}
+    <form
+      onSubmit={(event) => void handleSubmit(event)}
+      className="clip-chamfer hud-corner relative grid gap-5 border bg-card/60 p-4 backdrop-blur sm:p-6"
+    >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-px overflow-hidden"
+      >
+        <div className="sweep h-px w-2/5 bg-gradient-to-r from-transparent via-accent-cyan to-transparent" />
       </div>
 
       <div className="grid gap-1.5">
-        <Label htmlFor="tool-url">URL</Label>
-        <Input
-          id="tool-url"
-          type="url"
-          value={url}
-          onChange={(event) => setUrl(event.target.value)}
-          placeholder="https://..."
-          aria-invalid={fieldError(fieldErrors, "url") !== undefined}
-        />
-        {fieldError(fieldErrors, "url") && (
-          <p className="text-sm text-destructive">
-            {fieldError(fieldErrors, "url")}
-          </p>
-        )}
-      </div>
-
-      <div className="grid gap-1.5">
-        <Label htmlFor="tool-docs-url">Documentation URL</Label>
-        <Input
-          id="tool-docs-url"
-          type="url"
-          value={docsUrl}
-          onChange={(event) => setDocsUrl(event.target.value)}
-          placeholder="https://... (optional)"
-          aria-invalid={fieldError(fieldErrors, "docs_url") !== undefined}
-        />
-        {fieldError(fieldErrors, "docs_url") && (
-          <p className="text-sm text-destructive">
-            {fieldError(fieldErrors, "docs_url")}
-          </p>
-        )}
-      </div>
-
-      <div className="grid gap-1.5">
-        <Label htmlFor="tool-description">Description</Label>
-        <Textarea
-          id="tool-description"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          aria-invalid={fieldError(fieldErrors, "description") !== undefined}
-        />
-        {fieldError(fieldErrors, "description") && (
-          <p className="text-sm text-destructive">
-            {fieldError(fieldErrors, "description")}
-          </p>
-        )}
-      </div>
-
-      <div className="grid gap-1.5">
-        <Label htmlFor="tool-usage">Usage</Label>
-        <Textarea
-          id="tool-usage"
-          value={usage}
-          onChange={(event) => setUsage(event.target.value)}
-          aria-invalid={fieldError(fieldErrors, "usage") !== undefined}
-        />
-        {fieldError(fieldErrors, "usage") && (
-          <p className="text-sm text-destructive">
-            {fieldError(fieldErrors, "usage")}
-          </p>
-        )}
-      </div>
-
-      <div className="grid gap-1.5">
-        <Label htmlFor="tool-examples">Examples</Label>
-        <Textarea
-          id="tool-examples"
-          value={examples}
-          onChange={(event) => setExamples(event.target.value)}
-          placeholder="Optional"
-          aria-invalid={fieldError(fieldErrors, "examples") !== undefined}
-        />
-        {fieldError(fieldErrors, "examples") && (
-          <p className="text-sm text-destructive">
-            {fieldError(fieldErrors, "examples")}
-          </p>
-        )}
-      </div>
-
-      <div className="grid gap-1.5">
-        <Label htmlFor="tool-difficulty">Difficulty</Label>
-        <select
-          id="tool-difficulty"
-          value={difficulty}
-          onChange={(event) => setDifficulty(event.target.value)}
-          className={selectClassName}
-        >
-          <option value="">Not set</option>
-          {DIFFICULTIES.map((level) => (
-            <option key={level} value={level}>
-              {level.charAt(0).toUpperCase() + level.slice(1)}
-            </option>
-          ))}
-        </select>
-        {fieldError(fieldErrors, "difficulty") && (
-          <p className="text-sm text-destructive">
-            {fieldError(fieldErrors, "difficulty")}
-          </p>
-        )}
-      </div>
-
-      <TermMultiSelect
-        label="Categories"
-        options={categories}
-        selectedIds={categoryIds}
-        onToggle={(id) => setCategoryIds((prev) => toggle(id, prev))}
-        error={fieldError(fieldErrors, "categories")}
-        onCreate={createCategory}
-      />
-
-      <TermMultiSelect
-        label="Roles"
-        options={roles}
-        selectedIds={roleIds}
-        onToggle={(id) => setRoleIds((prev) => toggle(id, prev))}
-        formatOption={(role) => formatRole(role.name)}
-        error={fieldError(fieldErrors, "roles")}
-      />
-
-      <TermMultiSelect
-        label="Tags"
-        options={tags}
-        selectedIds={tagIds}
-        onToggle={(id) => setTagIds((prev) => toggle(id, prev))}
-        error={fieldError(fieldErrors, "tags")}
-        onCreate={createTag}
-      />
-
-      <div className="grid gap-1.5">
-        <Label htmlFor="tool-docs-markdown">Documentation (markdown)</Label>
-        <Textarea
-          id="tool-docs-markdown"
-          value={docsMarkdown}
-          onChange={(event) => setDocsMarkdown(event.target.value)}
-          placeholder="Optional"
-          aria-invalid={
-            fieldError(fieldErrors, "docs_markdown") !== undefined
-          }
-        />
-        {fieldError(fieldErrors, "docs_markdown") && (
-          <p className="text-sm text-destructive">
-            {fieldError(fieldErrors, "docs_markdown")}
-          </p>
-        )}
-      </div>
-
-      <div className="grid gap-1.5">
-        <Label id={linksLabelId}>Links</Label>
-        <div role="group" aria-labelledby={linksLabelId} className="grid gap-1.5">
-        {links.map((link, index) => (
-          <div key={index} className="flex flex-wrap items-center gap-1.5">
-            <select
-              value={link.type}
-              onChange={(event) =>
-                updateLink(index, { type: event.target.value })
-              }
-              className={`${selectClassName} w-28`}
-              aria-label="Link type"
-            >
-              {LINK_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
-            <Input
-              value={link.url}
-              onChange={(event) => updateLink(index, { url: event.target.value })}
-              placeholder="https://..."
-              className="min-w-40 flex-1"
-              aria-label="Link URL"
-            />
-            <Input
-              value={link.label}
-              onChange={(event) =>
-                updateLink(index, { label: event.target.value })
-              }
-              placeholder="Label (optional)"
-              className="w-40"
-              aria-label="Link label"
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => removeLink(index)}
-              aria-label="Remove link"
-            >
-              <Trash2Icon aria-hidden />
-            </Button>
-          </div>
-        ))}
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="w-fit"
-          onClick={addLink}
-        >
-          <PlusIcon aria-hidden />
-          Add link
-        </Button>
-        {fieldError(fieldErrors, "links") && (
-          <p className="text-sm text-destructive">
-            {fieldError(fieldErrors, "links")}
-          </p>
-        )}
-      </div>
-
-      <div className="grid gap-1.5">
-        <Label htmlFor="tool-images">Screenshots</Label>
-        <p className="text-xs text-muted-foreground">
-          JPG, PNG or WebP, max 2 MB each, up to {MAX_IMAGES} images.
+        <p className="font-console text-[10px] uppercase tracking-[0.3em] text-accent-cyan">
+          {isEdit ? "// Modify unit" : "// New unit registration"}
         </p>
-        {existingImages.length > 0 && (
-          <div className="grid gap-2 sm:grid-cols-3">
-            {existingImages.map((image) => (
-              <div key={image.id} className="relative">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={image.url}
-                  alt={image.original_name}
-                  className="h-24 w-full rounded-lg border object-cover"
-                />
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="icon-xs"
-                  className="absolute top-1 right-1"
-                  onClick={() => markImageForRemoval(image)}
-                  aria-label={`Remove ${image.original_name}`}
-                >
-                  <XIcon aria-hidden />
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
-        {newImages.length > 0 && (
-          <div className="grid gap-2 sm:grid-cols-3">
-            {newImages.map((image, index) => (
-              <div key={image.preview} className="relative">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={image.preview}
-                  alt={image.file.name}
-                  className="h-24 w-full rounded-lg border object-cover"
-                />
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="icon-xs"
-                  className="absolute top-1 right-1"
-                  onClick={() => removeNewImage(index)}
-                  aria-label={`Remove ${image.file.name}`}
-                >
-                  <XIcon aria-hidden />
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
-        <input
-          ref={fileInputRef}
-          id="tool-images"
-          type="file"
-          className="sr-only"
-          accept={IMAGE_TYPES.join(",")}
-          multiple
-          disabled={remainingImageSlots <= 0}
-          onChange={(event) => {
-            handleFiles(event.target.files)
-            event.target.value = ""
-          }}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="w-fit"
-          disabled={remainingImageSlots <= 0}
-          onClick={() => fileInputRef.current?.click()}
-        >
-          <PlusIcon aria-hidden />
-          Add images
-        </Button>
-        {fieldError(fieldErrors, "image") && (
-          <p className="text-sm text-destructive">
-            {fieldError(fieldErrors, "image")}
-          </p>
-        )}
+        <div aria-hidden className="divider-angle" />
       </div>
+
+      <section className="grid gap-3">
+        <h2 className={GROUP_LABEL}>Identification</h2>
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="tool-name">Name</Label>
+          <Input
+            id="tool-name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            aria-invalid={fieldError(fieldErrors, "name") !== undefined}
+          />
+          {fieldError(fieldErrors, "name") && (
+            <p className="text-sm text-destructive">
+              {fieldError(fieldErrors, "name")}
+            </p>
+          )}
+        </div>
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="tool-url">URL</Label>
+          <Input
+            id="tool-url"
+            type="url"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            placeholder="https://..."
+            aria-invalid={fieldError(fieldErrors, "url") !== undefined}
+          />
+          {fieldError(fieldErrors, "url") && (
+            <p className="text-sm text-destructive">
+              {fieldError(fieldErrors, "url")}
+            </p>
+          )}
+        </div>
+      </section>
+
+      <div aria-hidden className="divider-angle" />
+
+      <section className="grid gap-3">
+        <h2 className={GROUP_LABEL}>Operational brief</h2>
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="tool-description">Description</Label>
+          <Textarea
+            id="tool-description"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            aria-invalid={fieldError(fieldErrors, "description") !== undefined}
+          />
+          {fieldError(fieldErrors, "description") && (
+            <p className="text-sm text-destructive">
+              {fieldError(fieldErrors, "description")}
+            </p>
+          )}
+        </div>
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="tool-usage">Usage</Label>
+          <Textarea
+            id="tool-usage"
+            value={usage}
+            onChange={(event) => setUsage(event.target.value)}
+            aria-invalid={fieldError(fieldErrors, "usage") !== undefined}
+          />
+          {fieldError(fieldErrors, "usage") && (
+            <p className="text-sm text-destructive">
+              {fieldError(fieldErrors, "usage")}
+            </p>
+          )}
+        </div>
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="tool-examples">Examples</Label>
+          <Textarea
+            id="tool-examples"
+            value={examples}
+            onChange={(event) => setExamples(event.target.value)}
+            placeholder="Optional"
+            aria-invalid={fieldError(fieldErrors, "examples") !== undefined}
+          />
+          {fieldError(fieldErrors, "examples") && (
+            <p className="text-sm text-destructive">
+              {fieldError(fieldErrors, "examples")}
+            </p>
+          )}
+        </div>
+      </section>
+
+      <div aria-hidden className="divider-angle" />
+
+      <section className="grid gap-3">
+        <h2 className={GROUP_LABEL}>Classification</h2>
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="tool-difficulty">Difficulty</Label>
+          <select
+            id="tool-difficulty"
+            value={difficulty}
+            onChange={(event) => setDifficulty(event.target.value)}
+            className={selectClassName}
+          >
+            <option value="">Not set</option>
+            {DIFFICULTIES.map((level) => (
+              <option key={level} value={level}>
+                {level.charAt(0).toUpperCase() + level.slice(1)}
+              </option>
+            ))}
+          </select>
+          {fieldError(fieldErrors, "difficulty") && (
+            <p className="text-sm text-destructive">
+              {fieldError(fieldErrors, "difficulty")}
+            </p>
+          )}
+        </div>
+
+        <TermMultiSelect
+          label="Categories"
+          options={categories}
+          selectedIds={categoryIds}
+          onToggle={(id) => setCategoryIds((prev) => toggle(id, prev))}
+          error={fieldError(fieldErrors, "categories")}
+          onCreate={createCategory}
+        />
+
+        <TermMultiSelect
+          label="Roles"
+          options={roles}
+          selectedIds={roleIds}
+          onToggle={(id) => setRoleIds((prev) => toggle(id, prev))}
+          formatOption={(role) => formatRole(role.name)}
+          error={fieldError(fieldErrors, "roles")}
+        />
+
+        <TermMultiSelect
+          label="Tags"
+          options={tags}
+          selectedIds={tagIds}
+          onToggle={(id) => setTagIds((prev) => toggle(id, prev))}
+          error={fieldError(fieldErrors, "tags")}
+          onCreate={createTag}
+        />
+      </section>
+
+      <div aria-hidden className="divider-angle" />
+
+      <section className="grid gap-3">
+        <h2 className={GROUP_LABEL}>Documentation</h2>
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="tool-docs-url">Documentation URL</Label>
+          <Input
+            id="tool-docs-url"
+            type="url"
+            value={docsUrl}
+            onChange={(event) => setDocsUrl(event.target.value)}
+            placeholder="https://... (optional)"
+            aria-invalid={fieldError(fieldErrors, "docs_url") !== undefined}
+          />
+          {fieldError(fieldErrors, "docs_url") && (
+            <p className="text-sm text-destructive">
+              {fieldError(fieldErrors, "docs_url")}
+            </p>
+          )}
+        </div>
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="tool-docs-markdown">Documentation (markdown)</Label>
+          <Textarea
+            id="tool-docs-markdown"
+            value={docsMarkdown}
+            onChange={(event) => setDocsMarkdown(event.target.value)}
+            placeholder="Optional"
+            aria-invalid={
+              fieldError(fieldErrors, "docs_markdown") !== undefined
+            }
+          />
+          {fieldError(fieldErrors, "docs_markdown") && (
+            <p className="text-sm text-destructive">
+              {fieldError(fieldErrors, "docs_markdown")}
+            </p>
+          )}
+        </div>
+      </section>
+
+      <div aria-hidden className="divider-angle" />
+
+      <section className="grid gap-3">
+        <h2 className={GROUP_LABEL}>Uplinks</h2>
+
+        <div className="grid gap-1.5">
+          <Label id={linksLabelId}>Links</Label>
+          <div role="group" aria-labelledby={linksLabelId} className="grid gap-1.5">
+          {links.map((link, index) => (
+            <div key={index} className="flex flex-wrap items-center gap-1.5">
+              <select
+                value={link.type}
+                onChange={(event) =>
+                  updateLink(index, { type: event.target.value })
+                }
+                className={`${selectClassName} w-28`}
+                aria-label="Link type"
+              >
+                {LINK_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+              <Input
+                value={link.url}
+                onChange={(event) => updateLink(index, { url: event.target.value })}
+                placeholder="https://..."
+                className="min-w-40 flex-1"
+                aria-label="Link URL"
+              />
+              <Input
+                value={link.label}
+                onChange={(event) =>
+                  updateLink(index, { label: event.target.value })
+                }
+                placeholder="Label (optional)"
+                className="w-40"
+                aria-label="Link label"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => removeLink(index)}
+                aria-label="Remove link"
+              >
+                <Trash2Icon aria-hidden />
+              </Button>
+            </div>
+          ))}
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-fit"
+            onClick={addLink}
+          >
+            <PlusIcon aria-hidden />
+            Add link
+          </Button>
+          {fieldError(fieldErrors, "links") && (
+            <p className="text-sm text-destructive">
+              {fieldError(fieldErrors, "links")}
+            </p>
+          )}
+        </div>
+      </section>
+
+      <div aria-hidden className="divider-angle" />
+
+      <section className="grid gap-3">
+        <h2 className={GROUP_LABEL}>Visual feed</h2>
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="tool-images">Screenshots</Label>
+          <p className={HINT_TEXT}>
+            JPG, PNG or WebP, max 2 MB each, up to {MAX_IMAGES} images.
+          </p>
+          <p className={HINT_TEXT}>
+            {'// '}
+            {remainingImageSlots}/{MAX_IMAGES} slots free
+          </p>
+          {existingImages.length > 0 && (
+            <div className="grid gap-2 sm:grid-cols-3">
+              {existingImages.map((image) => (
+                <div key={image.id} className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={image.url}
+                    alt={image.original_name}
+                    className="clip-chamfer-sm h-24 w-full border object-cover"
+                  />
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="icon-xs"
+                    className="absolute top-1 right-1"
+                    onClick={() => markImageForRemoval(image)}
+                    aria-label={`Remove ${image.original_name}`}
+                  >
+                    <XIcon aria-hidden />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+          {newImages.length > 0 && (
+            <div className="grid gap-2 sm:grid-cols-3">
+              {newImages.map((image, index) => (
+                <div key={image.preview} className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={image.preview}
+                    alt={image.file.name}
+                    className="clip-chamfer-sm h-24 w-full border object-cover"
+                  />
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="icon-xs"
+                    className="absolute top-1 right-1"
+                    onClick={() => removeNewImage(index)}
+                    aria-label={`Remove ${image.file.name}`}
+                  >
+                    <XIcon aria-hidden />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+          <input
+            ref={fileInputRef}
+            id="tool-images"
+            type="file"
+            className="sr-only"
+            accept={IMAGE_TYPES.join(",")}
+            multiple
+            disabled={remainingImageSlots <= 0}
+            onChange={(event) => {
+              handleFiles(event.target.files)
+              event.target.value = ""
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-fit"
+            disabled={remainingImageSlots <= 0}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <PlusIcon aria-hidden />
+            Add images
+          </Button>
+          {fieldError(fieldErrors, "image") && (
+            <p className="text-sm text-destructive">
+              {fieldError(fieldErrors, "image")}
+            </p>
+          )}
+        </div>
+      </section>
+
+      <div aria-hidden className="divider-angle" />
 
       <div className="flex items-center gap-2">
         <Button type="submit" disabled={submitting}>

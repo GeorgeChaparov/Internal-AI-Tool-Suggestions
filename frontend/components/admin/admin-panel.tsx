@@ -224,32 +224,61 @@ export function AdminPanel() {
     filters.status !== "" || filters.role !== "" || filters.category !== ""
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Admin panel</h1>
-          {result && (
-            <p className="text-sm text-muted-foreground">
-              {result.meta.total} {result.meta.total === 1 ? "tool" : "tools"}
-            </p>
-          )}
-        </div>
-        <nav className="flex items-center gap-1" aria-label="Admin sections">
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/admin" aria-current="page">
-              Tools
-            </Link>
-          </Button>
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/admin/users">Users</Link>
-          </Button>
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/admin/audit-logs">Audit log</Link>
-          </Button>
-        </nav>
-      </div>
+    <main className="relative mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-12 right-0 size-72 rounded-full bg-primary/10 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute top-32 -left-28 size-64 rounded-full bg-accent-cyan/10 blur-3xl"
+      />
 
-      <div className="mb-6 grid gap-3 rounded-xl border p-4 sm:grid-cols-3">
+      <header className="relative mb-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="font-console text-[10px] uppercase tracking-[0.3em] text-accent-cyan">
+              {'// Admin console'}
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+              Tool <span className="text-gradient">review queue</span>
+            </h1>
+            {result && (
+              <p className="mt-1 font-console text-xs text-muted-foreground">
+                {String(result.meta.total).padStart(3, "0")}{" "}
+                {result.meta.total === 1 ? "tool" : "tools"} indexed
+              </p>
+            )}
+          </div>
+          <nav className="flex items-center gap-1" aria-label="Admin sections">
+            <Button asChild variant="ghost" size="sm">
+              <Link
+                href="/admin"
+                aria-current="page"
+                className="border-b-2 border-accent-cyan bg-accent-cyan/10 text-accent-cyan hover:bg-accent-cyan/15 hover:text-accent-cyan"
+              >
+                Tools
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/admin/users" className="text-muted-foreground hover:text-foreground">
+                Users
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/admin/audit-logs" className="text-muted-foreground hover:text-foreground">
+                Audit log
+              </Link>
+            </Button>
+          </nav>
+        </div>
+        <div aria-hidden className="divider-angle mt-4" />
+      </header>
+
+      <div className="clip-chamfer-sm relative mb-6 grid gap-3 border bg-card/60 p-4 sm:grid-cols-3">
+        <p className="font-console text-[10px] uppercase tracking-[0.3em] text-muted-foreground sm:col-span-3">
+          Filter matrix
+        </p>
         <div className="grid content-start gap-1.5">
           <Label htmlFor="admin-status">Status</Label>
           <select
@@ -304,6 +333,7 @@ export function AdminPanel() {
               variant="ghost"
               size="sm"
               onClick={() => router.replace(pathname)}
+              className="font-console text-[10px] uppercase tracking-wider text-accent-cyan hover:bg-accent-cyan/10 hover:text-accent-cyan"
             >
               Clear filters
             </Button>
@@ -314,12 +344,15 @@ export function AdminPanel() {
       {loading ? (
         <div className="grid gap-3" aria-busy="true">
           {Array.from({ length: 5 }).map((_, index) => (
-            <div key={index} className="h-20 animate-pulse rounded-xl bg-muted" />
+            <div key={index} className="clip-chamfer-sm h-20 animate-pulse bg-muted" />
           ))}
         </div>
       ) : error ? (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-8 text-center">
-          <p className="font-medium">{error}</p>
+        <div className="clip-chamfer-sm border border-destructive/30 bg-destructive/5 p-8 text-center">
+          <p className="font-console text-[10px] uppercase tracking-[0.3em] text-destructive">
+            {'// Signal corrupted'}
+          </p>
+          <p className="mt-2 font-medium">{error}</p>
           <Button
             variant="outline"
             size="sm"
@@ -333,22 +366,32 @@ export function AdminPanel() {
         <>
           <div className="grid gap-3">
             {result.data.map((tool) => (
-              <Card key={tool.id}>
+              <Card
+                key={tool.id}
+                className="group/row relative transition-all duration-200 hover:border-accent-cyan/40 hover:glow-primary"
+              >
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-y-0 left-0 z-10 w-0.5 bg-gradient-to-b from-primary via-accent-cyan to-transparent opacity-0 transition-opacity group-hover/row:opacity-70"
+                />
                 <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
                   <div className="grid min-w-0 gap-1">
                     <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-console text-[10px] uppercase tracking-wider text-muted-foreground/80">
+                        UNIT-{String(tool.id).padStart(3, "0")}
+                      </span>
                       <Link
                         href={`/tools/${tool.id}`}
-                        className="font-medium hover:underline"
+                        className="font-medium hover:text-accent-cyan hover:underline"
                       >
                         {tool.name}
                       </Link>
                       <StatusBadge status={tool.status} />
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                      {tool.author ? `Added by ${tool.author.name}` : ""}
+                    <p className="font-console text-xs text-muted-foreground">
+                      {tool.author ? `OPERATOR // ${tool.author.name}` : ""}
                       {tool.created_at
-                        ? ` on ${new Date(tool.created_at).toLocaleDateString()}`
+                        ? ` // ${new Date(tool.created_at).toLocaleDateString()}`
                         : ""}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
@@ -364,7 +407,7 @@ export function AdminPanel() {
                       ))}
                     </div>
                     {tool.status === "rejected" && tool.rejection_reason && (
-                      <p className="text-sm text-destructive">
+                      <p className="clip-chamfer-sm border border-destructive/30 bg-destructive/10 p-2 text-sm text-destructive">
                         Rejected: {tool.rejection_reason}
                       </p>
                     )}
@@ -405,7 +448,7 @@ export function AdminPanel() {
               >
                 Previous
               </Button>
-              <span className="text-sm text-muted-foreground">
+              <span className="font-console text-xs text-muted-foreground">
                 Page {result.meta.current_page} of {result.meta.last_page}
               </span>
               <Button
@@ -420,8 +463,11 @@ export function AdminPanel() {
           )}
         </>
       ) : (
-        <div className="rounded-xl border p-8 text-center">
-          <p className="font-medium">No tools found.</p>
+        <div className="clip-chamfer-sm border bg-card/60 p-8 text-center">
+          <p className="font-console text-[10px] uppercase tracking-[0.3em] text-accent-cyan">
+            {'// Scan complete'}
+          </p>
+          <p className="mt-2 font-medium">No tools found.</p>
           {hasActiveFilters && (
             <p className="mt-1 text-sm text-muted-foreground">
               Try changing or clearing the filters.

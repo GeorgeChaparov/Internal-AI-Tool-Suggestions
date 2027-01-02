@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { toast } from "sonner"
 import QRCode from "qrcode"
+import { ShieldIcon } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { Button } from "@/components/ui/button"
 import {
@@ -168,14 +169,53 @@ export function TwoFactorCard() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Two-factor authentication</CardTitle>
-        <CardDescription>
-          {enabled
-            ? `Enabled via ${user?.two_factor_method === "totp" ? "authenticator app" : "email"}.`
-            : "Add a second layer of protection to your account."}
-        </CardDescription>
+    <Card className="relative overflow-hidden">
+      <div
+        aria-hidden
+        className={`pointer-events-none absolute -top-16 -right-16 size-56 rounded-full blur-3xl ${
+          enabled ? "bg-accent-cyan/10" : "bg-accent-amber/10"
+        }`}
+      />
+      <CardHeader className="relative">
+        <p className="font-console text-[10px] uppercase tracking-[0.3em] text-accent-cyan">
+          Security module // 2FA
+        </p>
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden
+            className={`clip-chamfer-sm mt-0.5 flex size-10 shrink-0 items-center justify-center ${
+              enabled
+                ? "bg-accent-cyan/15 text-accent-cyan shadow-[0_0_14px_-4px_var(--accent-cyan)]"
+                : "bg-accent-amber/15 text-accent-amber shadow-[0_0_14px_-4px_var(--accent-amber)]"
+            }`}
+          >
+            <ShieldIcon className="size-5" />
+          </span>
+          <div className="grid gap-1">
+            <CardTitle>Two-factor authentication</CardTitle>
+            <CardDescription>
+              {enabled
+                ? `Enabled via ${user?.two_factor_method === "totp" ? "authenticator app" : "email"}.`
+                : "Add a second layer of protection to your account."}
+            </CardDescription>
+            <p className="mt-0.5 flex items-center gap-1.5 font-console text-[10px] uppercase tracking-wider">
+              <span
+                aria-hidden
+                className={`size-1.5 rounded-full ${
+                  enabled ? "bg-accent-cyan pulse-node" : "bg-accent-amber"
+                }`}
+              />
+              <span
+                className={
+                  enabled ? "text-accent-cyan" : "text-accent-amber"
+                }
+              >
+                {enabled ? "Shield online" : "Shield standby"}
+              </span>
+            </p>
+          </div>
+        </div>
+        <div aria-hidden className="divider-angle mt-2" />
       </CardHeader>
       <CardContent className="grid gap-4">
         {error ? (
@@ -248,20 +288,31 @@ export function TwoFactorCard() {
           <form onSubmit={handleCodeSubmit} className="grid gap-4">
             {setup.method === "totp" ? (
               <div className="grid gap-3">
-                {qrDataUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={qrDataUrl}
-                    alt="QR code with the TOTP secret"
-                    className="size-[220px] rounded border"
+                <div className="clip-chamfer-sm relative w-fit overflow-hidden border bg-card p-2 glow-cyan">
+                  {qrDataUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={qrDataUrl}
+                      alt="QR code with the TOTP secret"
+                      className="size-[220px] border"
+                    />
+                  ) : (
+                    <div className="size-[220px] border" aria-hidden />
+                  )}
+                  <span
+                    aria-hidden
+                    className="sweep pointer-events-none absolute inset-y-0 left-0 w-full bg-gradient-to-r from-transparent via-accent-cyan/25 to-transparent"
                   />
-                ) : (
-                  <div className="size-[220px] rounded border" aria-hidden />
-                )}
+                </div>
                 {setup.secret ? (
-                  <p className="break-all text-xs text-muted-foreground">
-                    Secret: {setup.secret}
-                  </p>
+                  <div className="grid gap-1">
+                    <p className="font-console text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+                      Manual key
+                    </p>
+                    <p className="clip-chamfer-sm break-all border bg-muted/60 p-2 font-console text-xs">
+                      {setup.secret}
+                    </p>
+                  </div>
                 ) : null}
               </div>
             ) : (
@@ -299,14 +350,19 @@ export function TwoFactorCard() {
 
         {phase === "recovery" ? (
           <div className="grid gap-4">
-            <p className="text-sm font-medium">
+            <p className="clip-chamfer-sm border border-accent-amber/30 bg-accent-amber/10 p-3 text-sm text-accent-amber">
               Save your recovery codes now. They are shown only once.
             </p>
-            <ul className="grid gap-1 rounded border p-3 font-mono text-sm">
-              {recoveryCodes.map((recoveryCode) => (
-                <li key={recoveryCode}>{recoveryCode}</li>
-              ))}
-            </ul>
+            <div className="grid gap-1">
+              <p className="font-console text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+                Recovery codes
+              </p>
+              <ul className="clip-chamfer-sm grid gap-1 border bg-muted/60 p-3 font-console text-sm">
+                {recoveryCodes.map((recoveryCode) => (
+                  <li key={recoveryCode}>{recoveryCode}</li>
+                ))}
+              </ul>
+            </div>
             <Button type="button" className="w-fit" onClick={resetFlow}>
               Done
             </Button>

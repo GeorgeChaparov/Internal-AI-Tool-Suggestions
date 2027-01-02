@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
+import { LockIcon } from "lucide-react"
 import { toast } from "sonner"
 import { useAuth } from "@/components/auth-provider"
 import { Button } from "@/components/ui/button"
@@ -96,8 +97,11 @@ export function LoginForm() {
 
   if (step === "challenge") {
     return (
-      <Card className="w-full max-w-sm">
+      <Card className="hud-corner w-full max-w-sm bg-card/90 backdrop-blur">
         <CardHeader>
+          <p className="font-console text-xs uppercase tracking-widest text-accent-cyan">
+            Verification
+          </p>
           <CardTitle>Two-factor authentication</CardTitle>
           <CardDescription>
             {challengeMethod === "email"
@@ -143,6 +147,10 @@ export function LoginForm() {
             >
               Back to log in
             </Button>
+            <p className="font-console flex items-center justify-center gap-1.5 text-center text-[10px] uppercase tracking-widest text-muted-foreground">
+              <LockIcon className="size-3 text-accent-cyan" aria-hidden />
+              Encrypted connection
+            </p>
           </form>
         </CardContent>
       </Card>
@@ -150,7 +158,7 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="w-full max-w-sm">
+    <Card className="hud-corner w-full max-w-sm bg-card/90 backdrop-blur">
       <CardHeader>
         <CardTitle>Log in</CardTitle>
         <CardDescription>
@@ -184,6 +192,10 @@ export function LoginForm() {
           <Button type="submit" disabled={submitting}>
             {submitting ? "Signing in..." : "Log in"}
           </Button>
+          <p className="font-console flex items-center justify-center gap-1.5 text-center text-[10px] uppercase tracking-widest text-muted-foreground">
+            <LockIcon className="size-3 text-accent-cyan" aria-hidden />
+            Encrypted connection
+          </p>
         </form>
       </CardContent>
     </Card>

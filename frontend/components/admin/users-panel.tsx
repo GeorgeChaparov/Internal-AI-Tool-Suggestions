@@ -436,38 +436,67 @@ export function UsersPanel() {
   const hasActiveFilters = filters.search !== "" || filters.role !== ""
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Users</h1>
-          {result && (
-            <p className="text-sm text-muted-foreground">
-              {result.meta.total} {result.meta.total === 1 ? "user" : "users"}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <nav className="flex items-center gap-1" aria-label="Admin sections">
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/admin">Tools</Link>
-            </Button>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/admin/users" aria-current="page">
-                Users
-              </Link>
-            </Button>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/admin/audit-logs">Audit log</Link>
-            </Button>
-          </nav>
-          <Button size="sm" onClick={() => setFormDialog({ user: null })}>
-            <PlusIcon aria-hidden />
-            Add user
-          </Button>
-        </div>
-      </div>
+    <main className="relative mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-12 right-0 size-72 rounded-full bg-primary/10 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute top-32 -left-28 size-64 rounded-full bg-accent-cyan/10 blur-3xl"
+      />
 
-      <div className="mb-6 grid gap-3 rounded-xl border p-4 sm:grid-cols-2">
+      <header className="relative mb-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="font-console text-[10px] uppercase tracking-[0.3em] text-accent-cyan">
+              {'// Operator registry'}
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+              Operator <span className="text-gradient">registry</span>
+            </h1>
+            {result && (
+              <p className="mt-1 font-console text-xs text-muted-foreground">
+                {String(result.meta.total).padStart(3, "0")}{" "}
+                {result.meta.total === 1 ? "user" : "users"} on record
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <nav className="flex items-center gap-1" aria-label="Admin sections">
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/admin" className="text-muted-foreground hover:text-foreground">
+                  Tools
+                </Link>
+              </Button>
+              <Button asChild variant="ghost" size="sm">
+                <Link
+                  href="/admin/users"
+                  aria-current="page"
+                  className="border-b-2 border-accent-cyan bg-accent-cyan/10 text-accent-cyan hover:bg-accent-cyan/15 hover:text-accent-cyan"
+                >
+                  Users
+                </Link>
+              </Button>
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/admin/audit-logs" className="text-muted-foreground hover:text-foreground">
+                  Audit log
+                </Link>
+              </Button>
+            </nav>
+            <Button size="sm" onClick={() => setFormDialog({ user: null })}>
+              <PlusIcon aria-hidden />
+              Add user
+            </Button>
+          </div>
+        </div>
+        <div aria-hidden className="divider-angle mt-4" />
+      </header>
+
+      <div className="clip-chamfer-sm relative mb-6 grid gap-3 border bg-card/60 p-4 sm:grid-cols-2">
+        <p className="font-console text-[10px] uppercase tracking-[0.3em] text-muted-foreground sm:col-span-2">
+          Query matrix
+        </p>
         <div className="grid content-start gap-1.5">
           <Label htmlFor="user-search">Search</Label>
           <div className="relative">
@@ -512,6 +541,7 @@ export function UsersPanel() {
               variant="ghost"
               size="sm"
               onClick={() => router.replace(pathname)}
+              className="font-console text-[10px] uppercase tracking-wider text-accent-cyan hover:bg-accent-cyan/10 hover:text-accent-cyan"
             >
               Clear filters
             </Button>
@@ -522,12 +552,15 @@ export function UsersPanel() {
       {loading ? (
         <div className="grid gap-3" aria-busy="true">
           {Array.from({ length: 5 }).map((_, index) => (
-            <div key={index} className="h-16 animate-pulse rounded-xl bg-muted" />
+            <div key={index} className="clip-chamfer-sm h-16 animate-pulse bg-muted" />
           ))}
         </div>
       ) : error ? (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-8 text-center">
-          <p className="font-medium">{error}</p>
+        <div className="clip-chamfer-sm border border-destructive/30 bg-destructive/5 p-8 text-center">
+          <p className="font-console text-[10px] uppercase tracking-[0.3em] text-destructive">
+            {'// Signal corrupted'}
+          </p>
+          <p className="mt-2 font-medium">{error}</p>
           <Button
             variant="outline"
             size="sm"
@@ -539,21 +572,24 @@ export function UsersPanel() {
         </div>
       ) : result && result.data.length > 0 ? (
         <>
-          <div className="overflow-x-auto rounded-xl border">
+          <div className="clip-chamfer-sm overflow-x-auto border bg-card/60">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/40 text-left">
-                  <th className="px-3 py-2 font-medium">Name</th>
-                  <th className="px-3 py-2 font-medium">Email</th>
-                  <th className="px-3 py-2 font-medium">Role</th>
-                  <th className="px-3 py-2 font-medium">Status</th>
-                  <th className="px-3 py-2 font-medium">2FA</th>
-                  <th className="px-3 py-2 font-medium">Actions</th>
+                  <th className="px-3 py-2 font-console text-xs font-normal uppercase tracking-wider text-muted-foreground">Name</th>
+                  <th className="px-3 py-2 font-console text-xs font-normal uppercase tracking-wider text-muted-foreground">Email</th>
+                  <th className="px-3 py-2 font-console text-xs font-normal uppercase tracking-wider text-muted-foreground">Role</th>
+                  <th className="px-3 py-2 font-console text-xs font-normal uppercase tracking-wider text-muted-foreground">Status</th>
+                  <th className="px-3 py-2 font-console text-xs font-normal uppercase tracking-wider text-muted-foreground">2FA</th>
+                  <th className="px-3 py-2 font-console text-xs font-normal uppercase tracking-wider text-muted-foreground">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {result.data.map((member) => (
-                  <tr key={member.id} className="border-b last:border-b-0 align-top">
+                  <tr
+                    key={member.id}
+                    className="border-b border-l-2 border-l-primary/30 align-top transition-colors last:border-b-0 hover:bg-accent-cyan/5 hover:border-l-accent-cyan/60"
+                  >
                     <td className="px-3 py-2 font-medium whitespace-nowrap">
                       {member.name}
                     </td>
@@ -566,7 +602,7 @@ export function UsersPanel() {
                         {member.is_active ? "Active" : "Deactivated"}
                       </Badge>
                     </td>
-                    <td className="px-3 py-2 whitespace-nowrap">
+                    <td className="px-3 py-2 font-console text-xs whitespace-nowrap">
                       {member.two_factor_method ? formatRole(member.two_factor_method) : "None"}
                     </td>
                     <td className="px-3 py-2">
@@ -618,7 +654,7 @@ export function UsersPanel() {
               >
                 Previous
               </Button>
-              <span className="text-sm text-muted-foreground">
+              <span className="font-console text-xs text-muted-foreground">
                 Page {result.meta.current_page} of {result.meta.last_page}
               </span>
               <Button
@@ -633,8 +669,11 @@ export function UsersPanel() {
           )}
         </>
       ) : (
-        <div className="rounded-xl border p-8 text-center">
-          <p className="font-medium">No users found.</p>
+        <div className="clip-chamfer-sm border bg-card/60 p-8 text-center">
+          <p className="font-console text-[10px] uppercase tracking-[0.3em] text-accent-cyan">
+            {'// Scan complete'}
+          </p>
+          <p className="mt-2 font-medium">No users found.</p>
           {hasActiveFilters && (
             <p className="mt-1 text-sm text-muted-foreground">
               Try changing or clearing the filters.

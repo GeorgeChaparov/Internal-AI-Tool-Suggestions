@@ -1,18 +1,41 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
+import { CheckIcon, ClockIcon, XIcon } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { Badge } from "@/components/ui/badge"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 import { apiDashboard, apiTools, type Tool, type ToolCounts } from "@/lib/api"
 import { formatRole } from "@/lib/roles"
 import { ToolCard } from "@/components/tools/tool-card"
+
+const READOUT_LABEL =
+  "font-console text-[10px] uppercase tracking-wider text-muted-foreground"
+
+function ReadoutTile({
+  label,
+  value,
+  icon,
+  accent,
+}: {
+  label: string
+  value: number
+  icon: ReactNode
+  accent: string
+}) {
+  return (
+    <div className="clip-chamfer-sm relative border bg-card/60 p-4 transition-colors hover:bg-card">
+      <span
+        aria-hidden
+        className={`clip-chamfer-sm flex size-8 items-center justify-center ${accent}`}
+      >
+        {icon}
+      </span>
+      <p className="mt-3 text-3xl font-semibold tabular-nums">{value}</p>
+      <p className={`mt-1 ${READOUT_LABEL}`}>{label}</p>
+    </div>
+  )
+}
 
 export default function DashboardPage() {
   const { user, loading } = useAuth()
@@ -61,7 +84,9 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <main className="flex flex-1 items-center justify-center px-4 py-16">
-        Loading...
+        <p className="font-console text-xs uppercase tracking-widest text-accent-cyan">
+          Loading...
+        </p>
       </main>
     )
   }
@@ -71,62 +96,87 @@ export default function DashboardPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-16">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">
-            Welcome, {user.name}! Your role is {formatRole(user.role)}.
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-2 text-sm text-muted-foreground">
-          <p>User ID: {user.id}</p>
-          <p>Email: {user.email}</p>
-          <Badge variant="secondary" className="w-fit">
-            {formatRole(user.role)}
-          </Badge>
-        </CardContent>
-      </Card>
+    <main className="relative mx-auto w-full max-w-5xl flex-1 px-4 py-16">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-10 right-0 size-72 rounded-full bg-accent-cyan/10 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute top-24 -left-24 size-64 rounded-full bg-primary/10 blur-3xl"
+      />
+
+      <header className="relative">
+        <p className="font-console text-[10px] uppercase tracking-[0.3em] text-accent-cyan">
+          {'// Mission control'}
+        </p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+          Welcome, <span className="text-gradient">{user.name}</span>!
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Your role is {formatRole(user.role)}.
+        </p>
+        <div aria-hidden className="divider-angle mt-4" />
+      </header>
+
+      <div className="clip-chamfer-sm relative mt-6 border bg-card/60 p-4">
+        <p className="font-console text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+          Operator // Identity feed
+        </p>
+        <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+          <p className="flex items-baseline gap-2">
+            <span className={`${READOUT_LABEL} shrink-0`}>ID</span>
+            <span className="font-console text-xs tabular-nums">{user.id}</span>
+          </p>
+          <p className="flex items-baseline gap-2">
+            <span className={`${READOUT_LABEL} shrink-0`}>Email</span>
+            <span className="truncate">{user.email}</span>
+          </p>
+        </div>
+        <Badge variant="secondary" className="mt-3 w-fit">
+          {formatRole(user.role)}
+        </Badge>
+      </div>
 
       {counts && (
-        <div className="mt-4 grid gap-4 sm:grid-cols-3" aria-label="Tool counts">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Pending
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-3xl font-semibold">
-              {counts.pending}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Approved
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-3xl font-semibold">
-              {counts.approved}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Rejected
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-3xl font-semibold">
-              {counts.rejected}
-            </CardContent>
-          </Card>
+        <div
+          className="mt-8 grid gap-4 sm:grid-cols-3"
+          aria-label="Tool counts"
+        >
+          <ReadoutTile
+            label="Pending"
+            value={counts.pending}
+            accent="bg-accent-amber/15 text-accent-amber shadow-[0_0_14px_-4px_var(--accent-amber)]"
+            icon={<ClockIcon className="size-4" />}
+          />
+          <ReadoutTile
+            label="Approved"
+            value={counts.approved}
+            accent="bg-accent-cyan/15 text-accent-cyan shadow-[0_0_14px_-4px_var(--accent-cyan)]"
+            icon={<CheckIcon className="size-4" />}
+          />
+          <ReadoutTile
+            label="Rejected"
+            value={counts.rejected}
+            accent="bg-destructive/15 text-destructive"
+            icon={<XIcon className="size-4" />}
+          />
         </div>
       )}
 
       {recommended !== null && (
-        <section className="mt-8" aria-label="Recommended for your role">
-          <h2 className="text-xl font-semibold">Recommended for your role</h2>
+        <section className="mt-10" aria-label="Recommended for your role">
+          <p className="font-console text-[10px] uppercase tracking-[0.3em] text-accent-cyan">
+            {'// Priority queue'}
+          </p>
+          <h2 className="mt-1 text-xl font-semibold">
+            Recommended for your role
+          </h2>
+          <div aria-hidden className="divider-angle mt-3" />
           {recommended === "loading" ? (
-            <p className="mt-4 text-sm text-muted-foreground">Loading...</p>
+            <p className="mt-4 font-console text-xs text-muted-foreground">
+              Loading...
+            </p>
           ) : recommended.length > 0 ? (
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {recommended.map((tool) => (
@@ -134,7 +184,7 @@ export default function DashboardPage() {
               ))}
             </div>
           ) : (
-            <p className="mt-4 rounded-lg border p-4 text-sm text-muted-foreground">
+            <p className="clip-chamfer-sm mt-4 border bg-card/60 p-4 text-sm text-muted-foreground">
               No recommended tools for your role yet.
             </p>
           )}

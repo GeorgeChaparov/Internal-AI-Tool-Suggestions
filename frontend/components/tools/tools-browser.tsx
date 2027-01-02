@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { PlusIcon, XIcon } from "lucide-react"
+import { PlusIcon, RadarIcon, XIcon } from "lucide-react"
 import { useAuth } from "@/components/auth-provider"
 import { ToolCard } from "@/components/tools/tool-card"
 import { Button } from "@/components/ui/button"
@@ -182,9 +182,11 @@ export function ToolsBrowser() {
 
   if (authLoading || !user) {
     return (
-      <main className="flex flex-1 items-center justify-center px-4 py-16">
-        Loading...
-      </main>
+      <div className="flex flex-1 items-center justify-center px-4 py-16">
+        <p className="font-console text-xs uppercase tracking-wider text-muted-foreground">
+          Initializing...
+        </p>
+      </div>
     )
   }
 
@@ -199,13 +201,19 @@ export function ToolsBrowser() {
     filters.tags.length > 0
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-baseline gap-3">
-          <h1 className="text-2xl font-semibold">Tools</h1>
+    <div className="w-full">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden
+            className="clip-chamfer-sm flex size-8 items-center justify-center bg-primary/15 text-primary"
+          >
+            <RadarIcon className="size-4" />
+          </span>
           {result && (
-            <p className="text-sm text-muted-foreground">
-              {result.meta.total} {result.meta.total === 1 ? "tool" : "tools"}
+            <p className="font-console text-xs uppercase tracking-wider text-muted-foreground">
+              {result.meta.total} {result.meta.total === 1 ? "tool" : "tools"}{" "}
+              detected
             </p>
           )}
         </div>
@@ -217,7 +225,7 @@ export function ToolsBrowser() {
         </Button>
       </div>
 
-      <div className="mb-6 grid gap-3 rounded-xl border p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="clip-chamfer mb-6 grid gap-3 border bg-card/60 p-4 backdrop-blur sm:grid-cols-2 lg:grid-cols-4">
         <div className="grid content-start gap-1.5">
           <Label htmlFor="tool-search">Search</Label>
           <div className="relative">
@@ -311,13 +319,16 @@ export function ToolsBrowser() {
           {Array.from({ length: 6 }).map((_, index) => (
             <div
               key={index}
-              className="h-48 animate-pulse rounded-xl bg-muted"
+              className="clip-chamfer-sm h-48 animate-pulse border border-border/60 bg-muted/60"
             />
           ))}
         </div>
       ) : error ? (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-8 text-center">
-          <p className="font-medium">{error}</p>
+        <div className="clip-chamfer border border-destructive/30 bg-destructive/5 p-8 text-center backdrop-blur">
+          <p className="font-console text-xs uppercase tracking-wider text-destructive">
+            Signal lost
+          </p>
+          <p className="mt-2 font-medium">{error}</p>
           <Button
             variant="outline"
             size="sm"
@@ -344,7 +355,7 @@ export function ToolsBrowser() {
               >
                 Previous
               </Button>
-              <span className="text-sm text-muted-foreground">
+              <span className="font-console text-xs uppercase tracking-wider text-muted-foreground">
                 Page {result.meta.current_page} of {result.meta.last_page}
               </span>
               <Button
@@ -359,8 +370,17 @@ export function ToolsBrowser() {
           )}
         </>
       ) : (
-        <div className="rounded-xl border p-8 text-center">
-          <p className="font-medium">No tools found.</p>
+        <div className="clip-chamfer flex flex-col items-center border bg-card/60 p-10 text-center backdrop-blur">
+          <span
+            aria-hidden
+            className="clip-chamfer-sm glow-primary mb-4 flex size-14 items-center justify-center bg-primary/15 text-primary"
+          >
+            <RadarIcon className="size-6" />
+          </span>
+          <p className="font-console text-xs uppercase tracking-widest text-accent-cyan">
+            {'// Scan complete'}
+          </p>
+          <p className="mt-2 font-medium">No tools found.</p>
           {hasActiveFilters && (
             <p className="mt-1 text-sm text-muted-foreground">
               Try changing or clearing the filters.
@@ -368,6 +388,6 @@ export function ToolsBrowser() {
           )}
         </div>
       )}
-    </main>
+    </div>
   )
 }
