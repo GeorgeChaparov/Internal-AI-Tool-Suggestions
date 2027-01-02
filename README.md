@@ -20,6 +20,311 @@ Internal platform where company teams add, categorize, recommend and find AI too
 7. [Error pages](#error-pages)
 8. [Troubleshooting](#troubleshooting)
 9. [How AI was used](#how-ai-was-used)
+10. [Developer documentation](#developer-documentation)
+
+## Developer documentation
+
+### File structure
+
+```
+.
+├── backend/                    # Laravel API
+│   ├── app/
+│   │   ├── Http/
+│   │   │   ├── Controllers/Api/    # API controllers
+│   │   │   ├── Middleware/         # Auth, role, 2FA middleware
+│   │   │   ├── Requests/           # Form request validation
+│   │   │   └── Resources/          # API response resources
+│   │   ├── Models/                 # Eloquent models
+│   │   ├── Policies/               # Authorization policies
+│   │   └── Services/               # Business logic services
+│   ├── database/
+│   │   ├── migrations/             # Database schema
+│   │   ├── factories/              # Model factories
+│   │   └── seeders/                # Database seeders
+│   ├── routes/api.php              # API routes
+│   └── tests/Feature/              # Feature tests
+│
+├── frontend/                   # Next.js app
+│   ├── app/                    # App Router pages
+│   │   ├── dashboard/            # User dashboard
+│   │   ├── tools/                # Tool browsing
+│   │   ├── admin/                # Admin panel (owner only)
+│   │   ├── profile/              # User profile & 2FA
+│   │   └── error/                # Error pages
+│   ├── components/
+│   │   ├── ui/                   # shadcn/ui components
+│   │   ├── admin/                # Admin panel components
+│   │   └── tools/                # Tool-related components
+│   ├── hooks/                    # React hooks
+│   └── lib/                      # Utilities
+│       ├── api.ts                # API client (all API calls)
+│       ├── constants.ts          # Shared constants
+│       └── roles.ts              # Role formatting
+│
+├── docker/                     # Docker configuration
+│   ├── nginx/                  # Nginx config
+│   ├── php/                    # PHP container
+│   └── node/                   # Node container
+│
+├── compose.yaml                # Docker Compose services
+├── AGENTS.md                   # AI agent operating rules
+├── PLAN.md                     # Development plan and tasks
+└── README.md                   # This file
+```
+
+### Component diagram
+
+```mermaid
+graph TB
+    subgraph "Frontend (Next.js)"
+        UI[UI Components<br/>shadcn/ui]
+        Pages[App Pages<br/>App Router]
+        API[lib/api.ts<br/>API Client]
+        Hooks[React Hooks<br/>useAuthGuard, useFetchState]
+    end
+    
+    subgraph "Backend (Laravel)"
+        Routes[API Routes<br/>routes/api.php]
+        Controllers[Controllers<br/>Http/Controllers/Api]
+        Middleware[Middleware<br/>Auth, Role, 2FA]
+        Policies[Policies<br/>Authorization]
+        Models[Models<br/>Eloquent ORM]
+        Services[Services<br/>Business Logic]
+    end
+    
+    subgraph "Infrastructure"
+        Nginx[Nginx<br/>Reverse Proxy<br/>:8080]
+        MySQL[(MySQL 8.4<br/>Database)]
+        Redis[(Redis 8<br/>Cache & Sessions)]
+        Mailpit[Mailpit<br/>:8025]
+    end
+    
+    UI --> Pages
+    Pages --> Hooks
+    Hooks --> API
+    API -->|HTTP/JSON| Nginx
+    Nginx -->|/api| Routes
+    Routes --> Middleware
+    Middleware --> Controllers
+    Controllers --> Policies
+    Controllers --> Services
+    Services --> Models
+    Models --> MySQL
+    Services --> Redis
+    Controllers -->|Email| Mailpit
+```
+
+### Database schema
+
+```mermaid
+erDiagram
+    users ||--o{ tools : creates
+    users ||--o{ audit_logs : performs
+    users }o--|| roles : has
+    
+    tools ||--o{ tool_links : has
+    tools ||--o{ tool_images : has
+    tools }o--o{ categories : categorized_by
+    tools }o--o{ tags : tagged_with
+    tools }o--o{ roles : recommended_for
+    
+    categories ||--o{ category_tool : ""
+    tags ||--o{ tag_tool : ""
+    roles ||--o{ role_tool : ""
+    tools ||--o{ category_tool : ""
+    tools ||--o{ tag_tool : ""
+    tools ||--o{ role_tool : ""
+    
+    users {
+        bigint id PK
+        string name
+        string email UK
+        string password
+        bigint role_id FK
+        boolean is_active
+        string two_factor_method
+        text two_factor_secret
+        text two_factor_recovery_codes
+        timestamp email_verified_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    roles {
+        bigint id PK
+        string name UK
+        string slug UK
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    tools {
+        bigint id PK
+        string name
+        string slug UK
+        string url
+        string docs_url
+        text docs_markdown
+        text description
+        text usage
+        text examples
+        enum difficulty
+        enum status
+        text rejection_reason
+        bigint created_by FK
+        bigint reviewed_by FK
+        timestamp reviewed_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    categories {
+        bigint id PK
+        string name UK
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    tags {
+        bigint id PK
+        string name UK
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    tool_links {
+        bigint id PK
+        bigint tool_id FK
+        enum type
+        string url
+        string label
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    tool_images {
+        bigint id PK
+        bigint tool_id FK
+        string path
+        string original_name
+        int sort_order
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    audit_logs {
+        bigint id PK
+        bigint user_id FK
+        string action
+        string subject_type
+        bigint subject_id
+        json changes
+        string ip
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    category_tool {
+        bigint category_id FK
+        bigint tool_id FK
+    }
+    
+    tag_tool {
+        bigint tag_id FK
+        bigint tool_id FK
+    }
+    
+    role_tool {
+        bigint role_id FK
+        bigint tool_id FK
+    }
+```
+
+### Main components and interfaces
+
+#### Backend (Laravel)
+
+**Controllers** (`backend/app/Http/Controllers/Api/`)
+- `AuthController` - Login, logout, current user
+- `TwoFactorController` - 2FA setup, verification, disable
+- `ToolController` - Tool CRUD, filtering, images
+- `CategoryController` - Category management
+- `TagController` - Tag management
+- `RoleController` - Role listing
+- `DashboardController` - Dashboard data
+- `ProfileController` - User profile and tools
+- `Admin/UserController` - User management (owner only)
+- `Admin/ToolController` - Tool approval/rejection (owner only)
+- `Admin/AuditLogController` - Audit log viewing (owner only)
+
+**Models** (`backend/app/Models/`)
+- `User` - User accounts with 2FA support
+- `Tool` - AI tools with lifecycle (pending/approved/rejected)
+- `Category` - Tool categories
+- `Tag` - Tool tags
+- `Role` - User and recommendation roles
+- `ToolLink` - External links (docs, examples, videos)
+- `ToolImage` - Tool screenshots
+- `AuditLog` - Action audit trail
+
+**Services** (`backend/app/Services/`)
+- `AuditLogger` - Logs sensitive actions
+- `ToolCounts` - Cached tool statistics
+- `TwoFactorService` - 2FA logic (email codes, TOTP)
+
+**Policies** (`backend/app/Policies/`)
+- `ToolPolicy` - Tool visibility and edit permissions
+- `CategoryPolicy` - Category management permissions
+- `TagPolicy` - Tag management permissions
+
+**Middleware** (`backend/app/Http/Middleware/`)
+- `EnsureRole` - Role-based route protection
+- `EnsureUserActive` - Block deactivated users
+- `EnsureTwoFactorConfigured` - Force 2FA setup when required
+
+**Form Requests** (`backend/app/Http/Requests/`)
+- Validation for all API endpoints
+- Organized by resource: `Auth/`, `Tool/`, `Category/`, `Tag/`, `Admin/`, `TwoFactor/`
+
+**API Resources** (`backend/app/Http/Resources/`)
+- Response transformers for all models
+- Control which fields are exposed to the client
+
+#### Frontend (Next.js)
+
+**Pages** (`frontend/app/`)
+- `/` - Landing page
+- `/login` - Login and 2FA verification
+- `/dashboard` - Role-aware dashboard
+- `/tools` - Tool browser with filters
+- `/tools/new` - Add new tool
+- `/tools/[id]` - Tool detail page
+- `/profile` - User profile and 2FA settings
+- `/admin` - Admin panel (owner only)
+- `/admin/users` - User management
+- `/admin/audit-logs` - Audit log viewer
+
+**Components** (`frontend/components/`)
+- `ui/` - Reusable shadcn/ui components
+- `admin/` - Admin panel components (users, audit log, approvals)
+- `tools/` - Tool browser, cards, detail, form
+- `auth-provider.tsx` - Auth context provider
+- `site-header.tsx` - Navigation header
+- `error-layout.tsx` - Shared error page layout
+- `loading.tsx`, `empty-state.tsx`, `error-state.tsx` - State components
+- `pagination-controls.tsx` - Pagination UI
+
+**Hooks** (`frontend/hooks/`)
+- `use-auth-guard.ts` - Redirect to login when unauthenticated
+- `use-fetch-state.ts` - Loading/error/data state management
+
+**Utilities** (`frontend/lib/`)
+- `api.ts` - Single source for all API calls (with CSRF, credentials)
+- `constants.ts` - Shared constants (labels, class names)
+- `roles.ts` - Role name formatting
+
+---
 
 ## Installation and running with Docker
 
