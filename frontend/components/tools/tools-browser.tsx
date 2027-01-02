@@ -29,6 +29,7 @@ interface ToolFilters {
   role: string
   category: string
   tags: string[]
+  sort: string
   page: number
 }
 
@@ -45,6 +46,7 @@ function parseFilters(searchParams: SearchParamsLike): ToolFilters {
     role: searchParams.get("role") ?? "",
     category: searchParams.get("category") ?? "",
     tags: searchParams.getAll("tags[]"),
+    sort: searchParams.get("sort") ?? "",
     page: Number.isInteger(page) && page > 0 ? page : 1,
   }
 }
@@ -83,6 +85,7 @@ export function ToolsBrowser() {
       set("search", next.search)
       set("role", next.role)
       set("category", next.category)
+      set("sort", next.sort)
       params.delete("tags[]")
       for (const tag of next.tags) params.append("tags[]", tag)
       if (next.page > 1) params.set("page", String(next.page))
@@ -122,6 +125,7 @@ export function ToolsBrowser() {
       filters.role,
       filters.category,
       filters.tags,
+      filters.sort,
       filters.page,
     ]),
     errorMessage: "Could not load tools. Please try again.",
@@ -131,6 +135,7 @@ export function ToolsBrowser() {
         role: filters.role || undefined,
         category: filters.category || undefined,
         tags: tagsKey ? tagsKey.split(",") : undefined,
+        sort: filters.sort || undefined,
         page: filters.page,
       }),
   })
@@ -167,7 +172,8 @@ export function ToolsBrowser() {
     filters.search !== "" ||
     filters.role !== "" ||
     filters.category !== "" ||
-    filters.tags.length > 0
+    filters.tags.length > 0 ||
+    filters.sort !== ""
 
   return (
     <div className="w-full">
@@ -194,7 +200,7 @@ export function ToolsBrowser() {
         </Button>
       </div>
 
-      <div className="clip-chamfer mb-6 grid gap-3 border bg-card/60 p-4 backdrop-blur sm:grid-cols-2 lg:grid-cols-4">
+      <div className="clip-chamfer mb-6 grid gap-3 border bg-card/60 p-4 backdrop-blur sm:grid-cols-2 lg:grid-cols-5">
         <div className="grid content-start gap-1.5">
           <Label htmlFor="tool-search">Search</Label>
           <div className="relative">
@@ -252,6 +258,19 @@ export function ToolsBrowser() {
           </select>
         </div>
         <div className="grid content-start gap-1.5">
+          <Label htmlFor="tool-sort">Sort</Label>
+          <select
+            id="tool-sort"
+            value={filters.sort}
+            onChange={(event) => updateFilters({ sort: event.target.value })}
+            className={SELECT_CLASS_NAME}
+          >
+            <option value="">Name</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+        </div>
+        <div className="grid content-start gap-1.5">
           <Label id={tagsLabelId}>Tags</Label>
           <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={tagsLabelId}>
             {tagOptions.map((tag) => {
@@ -272,7 +291,7 @@ export function ToolsBrowser() {
           </div>
         </div>
         {hasActiveFilters && (
-          <div className="sm:col-span-2 lg:col-span-4">
+          <div className="sm:col-span-2 lg:col-span-5">
             <Button variant="ghost" size="sm" onClick={clearFilters}>
               Clear filters
             </Button>

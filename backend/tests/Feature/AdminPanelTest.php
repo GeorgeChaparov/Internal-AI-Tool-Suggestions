@@ -82,6 +82,39 @@ class AdminPanelTest extends TestCase
             ->assertJsonFragment(['name' => 'Stable Diffusion']);
     }
 
+    public function test_owner_searches_admin_tools_by_author_name(): void
+    {
+        $this->loginAs('ivan@admin.local')->assertOk();
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/admin/tools?search='.urlencode('Елена'))
+            ->assertOk()
+            ->assertJsonCount(3, 'data')
+            ->assertJsonFragment(['name' => 'GitHub Copilot'])
+            ->assertJsonFragment(['name' => 'Midjourney'])
+            ->assertJsonFragment(['name' => 'Notion AI'])
+            ->assertJsonMissing(['name' => 'ChatGPT']);
+    }
+
+    public function test_owner_sorts_admin_tools_by_time_added(): void
+    {
+        $this->loginAs('ivan@admin.local')->assertOk();
+        $ownerId = User::where('email', 'ivan@admin.local')->value('id');
+
+        $oldest = Tool::factory()->create(['created_by' => $ownerId, 'created_at' => now()->subYears(10)]);
+        $newest = Tool::factory()->create(['created_by' => $ownerId, 'created_at' => now()->addYears(10)]);
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/admin/tools')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $newest->id);
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/admin/tools?sort=oldest')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $oldest->id);
+    }
+
     public function test_approve_changes_status_and_counts_immediately(): void
     {
         $this->loginAs('ivan@admin.local')->assertOk();

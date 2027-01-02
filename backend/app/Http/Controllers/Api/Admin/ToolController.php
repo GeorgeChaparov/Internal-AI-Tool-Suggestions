@@ -30,12 +30,16 @@ class ToolController extends Controller
             'role' => ['nullable', 'string', 'exists:roles,name'],
             'category' => ['nullable', 'integer', 'exists:categories,id'],
             'status' => ['nullable', 'in:pending,approved,rejected'],
+            'sort' => ['nullable', 'in:newest,oldest'],
         ]);
+
+        $sort = $filters['sort'] ?? null;
 
         $tools = $this->toolIndexQuery($request->user(), $filters)
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
             ->with(['categories', 'tags', 'roles', 'links', 'images', 'creator'])
-            ->orderByDesc('created_at')
+            ->when($sort === 'oldest', fn (Builder $query) => $query->orderBy('created_at'))
+            ->when($sort !== 'oldest', fn (Builder $query) => $query->orderByDesc('created_at'))
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 

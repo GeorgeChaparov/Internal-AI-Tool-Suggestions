@@ -40,12 +40,17 @@ class ToolController extends Controller
             'category' => ['nullable', 'integer', 'exists:categories,id'],
             'tags' => ['nullable', 'array'],
             'tags.*' => ['integer', 'exists:tags,id'],
+            'sort' => ['nullable', 'in:newest,oldest'],
         ]);
+
+        $sort = $filters['sort'] ?? null;
 
         $tools = $this->toolIndexQuery($request->user(), $filters)
             ->when($filters['tags'] ?? [], fn (Builder $query, array $tags) => $query->whereHas('tags', fn (Builder $query) => $query->whereIn('tags.id', $tags)))
             ->with(['categories', 'tags', 'roles', 'links', 'creator'])
-            ->orderBy('name')
+            ->when($sort === 'newest', fn (Builder $query) => $query->orderByDesc('created_at'))
+            ->when($sort === 'oldest', fn (Builder $query) => $query->orderBy('created_at'))
+            ->when($sort === null, fn (Builder $query) => $query->orderBy('name'))
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 

@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { CpuIcon, ExternalLinkIcon, UserIcon } from "lucide-react"
+import { NewBadge } from "@/components/tools/new-badge"
 import { StatusBadge } from "@/components/tools/status-badge"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -44,7 +45,10 @@ export function ToolCard({ tool }: { tool: Tool }) {
               </span>
             </span>
           </span>
-          <StatusBadge status={tool.status} />
+          <span className="flex shrink-0 items-center gap-1.5">
+            <NewBadge createdAt={tool.created_at} />
+            <StatusBadge status={tool.status} />
+          </span>
         </CardTitle>
         <p className="line-clamp-2 text-sm text-muted-foreground">
           {tool.description}

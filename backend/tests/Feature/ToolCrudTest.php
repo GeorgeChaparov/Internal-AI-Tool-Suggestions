@@ -382,6 +382,79 @@ class ToolCrudTest extends TestCase
             ->assertJsonFragment(['name' => 'ChatGPT']);
     }
 
+    public function test_search_matches_author_name(): void
+    {
+        $this->loginAs('elena@frontend.local')->assertOk();
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/tools?search='.urlencode('Иван'))
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonFragment(['name' => 'Claude'])
+            ->assertJsonFragment(['name' => 'Zapier'])
+            ->assertJsonMissing(['name' => 'ChatGPT']);
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/tools?search='.urlencode('Георгиев'))
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonFragment(['name' => 'ChatGPT'])
+            ->assertJsonFragment(['name' => 'Stable Diffusion']);
+    }
+
+    public function test_author_search_does_not_leak_another_users_pending_tools(): void
+    {
+        $this->loginAs('elena@frontend.local')->assertOk();
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/tools?search='.urlencode('Петър'))
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonMissing(['name' => 'Cursor'])
+            ->assertJsonMissing(['name' => 'LangSmith'])
+            ->assertJsonMissing(['name' => 'Perplexity']);
+
+        $this->loginAs('petar@backend.local')->assertOk();
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/tools?search='.urlencode('Петър'))
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'Cursor'])
+            ->assertJsonFragment(['name' => 'LangSmith'])
+            ->assertJsonFragment(['name' => 'Perplexity']);
+    }
+
+    public function test_tools_can_be_sorted_by_time_added(): void
+    {
+        $this->loginAs('ivan@admin.local')->assertOk();
+        $ownerId = User::where('email', 'ivan@admin.local')->value('id');
+
+        $oldest = Tool::factory()->create(['created_by' => $ownerId, 'created_at' => now()->subYears(10)]);
+        $middle = Tool::factory()->create(['created_by' => $ownerId, 'created_at' => now()->addYears(5)]);
+        $newest = Tool::factory()->create(['created_by' => $ownerId, 'created_at' => now()->addYears(10)]);
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/tools?sort=newest')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $newest->id)
+            ->assertJsonPath('data.1.id', $middle->id);
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/tools?sort=oldest')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $oldest->id);
+    }
+
+    public function test_invalid_sort_is_rejected(): void
+    {
+        $this->loginAs('elena@frontend.local')->assertOk();
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/tools?sort=invalid')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('sort');
+    }
+
     public function test_pagination_returns_pages(): void
     {
         $this->loginAs('elena@frontend.local')->assertOk();

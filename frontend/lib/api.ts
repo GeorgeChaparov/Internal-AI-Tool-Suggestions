@@ -75,6 +75,7 @@ export interface ToolQueryFilters {
   role?: string
   category?: string
   tags?: string[]
+  sort?: string
   page?: number
 }
 
@@ -218,6 +219,7 @@ export async function apiTools(
   if (filters.role) params.set("role", filters.role)
   if (filters.category) params.set("category", filters.category)
   for (const tag of filters.tags ?? []) params.append("tags[]", tag)
+  if (filters.sort) params.set("sort", filters.sort)
   if (filters.page && filters.page > 1) params.set("page", String(filters.page))
   const query = params.toString()
   return request<Paginated<Tool>>(`/tools${query ? `?${query}` : ""}`)
@@ -336,6 +338,7 @@ export interface AdminToolFilters {
   role?: string
   category?: string
   status?: string
+  sort?: string
   page?: number
 }
 
@@ -347,6 +350,7 @@ export async function apiAdminTools(
   if (filters.role) params.set("role", filters.role)
   if (filters.category) params.set("category", filters.category)
   if (filters.status) params.set("status", filters.status)
+  if (filters.sort) params.set("sort", filters.sort)
   if (filters.page && filters.page > 1) params.set("page", String(filters.page))
   const query = params.toString()
   return request<Paginated<Tool>>(`/admin/tools${query ? `?${query}` : ""}`)

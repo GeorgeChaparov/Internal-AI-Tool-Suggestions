@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/empty-state"
 import { ErrorState } from "@/components/error-state"
 import { Loading } from "@/components/loading"
 import { PaginationControls } from "@/components/pagination-controls"
+import { NewBadge } from "@/components/tools/new-badge"
 import { StatusBadge } from "@/components/tools/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -50,6 +51,7 @@ interface AdminFilters {
   status: string
   role: string
   category: string
+  sort: string
   page: number
 }
 
@@ -64,6 +66,7 @@ function parseFilters(searchParams: SearchParamsLike): AdminFilters {
     status: searchParams.get("status") ?? "",
     role: searchParams.get("role") ?? "",
     category: searchParams.get("category") ?? "",
+    sort: searchParams.get("sort") ?? "",
     page: Number.isInteger(page) && page > 0 ? page : 1,
   }
 }
@@ -112,6 +115,7 @@ export function AdminPanel() {
       filters.status,
       filters.role,
       filters.category,
+      filters.sort,
       filters.page,
     ]),
     enabled: user?.role === "owner",
@@ -121,6 +125,7 @@ export function AdminPanel() {
         status: filters.status || undefined,
         role: filters.role || undefined,
         category: filters.category || undefined,
+        sort: filters.sort || undefined,
         page: filters.page,
       }),
   })
@@ -138,6 +143,7 @@ export function AdminPanel() {
       set("status", next.status)
       set("role", next.role)
       set("category", next.category)
+      set("sort", next.sort)
       if (next.page > 1) params.set("page", String(next.page))
       else params.delete("page")
 
@@ -210,7 +216,10 @@ export function AdminPanel() {
   }
 
   const hasActiveFilters =
-    filters.status !== "" || filters.role !== "" || filters.category !== ""
+    filters.status !== "" ||
+    filters.role !== "" ||
+    filters.category !== "" ||
+    filters.sort !== ""
 
   return (
     <main className="relative mx-auto w-full max-w-5xl flex-1 px-4 py-8">
@@ -244,8 +253,8 @@ export function AdminPanel() {
         <div aria-hidden className="divider-angle mt-4" />
       </header>
 
-      <div className="clip-chamfer-sm relative mb-6 grid gap-3 border bg-card/60 p-4 sm:grid-cols-3">
-        <p className="font-console text-[10px] uppercase tracking-[0.3em] text-muted-foreground sm:col-span-3">
+      <div className="clip-chamfer-sm relative mb-6 grid gap-3 border bg-card/60 p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <p className="font-console text-[10px] uppercase tracking-[0.3em] text-muted-foreground sm:col-span-2 lg:col-span-4">
           Filter matrix
         </p>
         <div className="grid content-start gap-1.5">
@@ -296,8 +305,20 @@ export function AdminPanel() {
             ))}
           </select>
         </div>
+        <div className="grid content-start gap-1.5">
+          <Label htmlFor="admin-sort">Sort</Label>
+          <select
+            id="admin-sort"
+            value={filters.sort}
+            onChange={(event) => updateFilters({ sort: event.target.value })}
+            className={SELECT_CLASS_NAME}
+          >
+            <option value="">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+        </div>
         {hasActiveFilters && (
-          <div className="sm:col-span-3">
+          <div className="sm:col-span-2 lg:col-span-4">
             <Button
               variant="ghost"
               size="sm"
@@ -343,6 +364,7 @@ export function AdminPanel() {
                         {tool.name}
                       </Link>
                       <StatusBadge status={tool.status} />
+                      <NewBadge createdAt={tool.created_at} />
                     </div>
                     <p className="font-console text-xs text-muted-foreground">
                       {tool.author ? `OPERATOR // ${tool.author.name}` : ""}
