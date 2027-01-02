@@ -20,27 +20,6 @@ class CategoryTagTest extends TestCase
         $this->seed();
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private function statefulHeaders(): array
-    {
-        return [
-            'Accept' => 'application/json',
-            'Referer' => 'http://localhost',
-        ];
-    }
-
-    private function loginAs(string $email): void
-    {
-        $this->withHeaders($this->statefulHeaders())
-            ->postJson('/api/login', [
-                'email' => $email,
-                'password' => 'password',
-            ])
-            ->assertOk();
-    }
-
     public function test_guest_cannot_access_roles_categories_and_tags(): void
     {
         $this->withHeaders($this->statefulHeaders())->getJson('/api/roles')->assertUnauthorized();
@@ -50,7 +29,7 @@ class CategoryTagTest extends TestCase
 
     public function test_logged_in_user_sees_the_seven_roles(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->getJson('/api/roles')
@@ -62,7 +41,7 @@ class CategoryTagTest extends TestCase
 
     public function test_list_create_list_again_shows_the_new_category(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->getJson('/api/categories')
@@ -87,7 +66,7 @@ class CategoryTagTest extends TestCase
 
     public function test_category_name_is_case_insensitively_unique(): void
     {
-        $this->loginAs('petar@backend.local');
+        $this->loginAs('petar@backend.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->postJson('/api/categories', ['name' => 'code assistance'])
@@ -97,7 +76,7 @@ class CategoryTagTest extends TestCase
 
     public function test_category_name_stays_unique_on_update(): void
     {
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
         $category = Category::firstWhere('name', 'Writing & Content');
 
         $this->withHeaders($this->statefulHeaders())
@@ -108,7 +87,7 @@ class CategoryTagTest extends TestCase
 
     public function test_non_owner_cannot_update_or_delete_category(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $category = Category::firstWhere('name', 'Code Assistance');
 
         $this->withHeaders($this->statefulHeaders())
@@ -122,7 +101,7 @@ class CategoryTagTest extends TestCase
 
     public function test_owner_can_rename_category(): void
     {
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
         $category = Category::firstWhere('name', 'Code Assistance');
 
         $this->withHeaders($this->statefulHeaders())
@@ -133,7 +112,7 @@ class CategoryTagTest extends TestCase
 
     public function test_owner_cannot_delete_category_with_tools(): void
     {
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
         $category = Category::firstWhere('name', 'Code Assistance');
         $category->tools()->attach(Tool::factory()->create());
 
@@ -146,7 +125,7 @@ class CategoryTagTest extends TestCase
 
     public function test_owner_can_delete_category_without_tools(): void
     {
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
         $category = Category::factory()->create();
 
         $this->withHeaders($this->statefulHeaders())
@@ -158,7 +137,7 @@ class CategoryTagTest extends TestCase
 
     public function test_list_create_list_again_shows_the_new_tag(): void
     {
-        $this->loginAs('petar@backend.local');
+        $this->loginAs('petar@backend.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->getJson('/api/tags')
@@ -179,7 +158,7 @@ class CategoryTagTest extends TestCase
 
     public function test_tag_name_is_case_insensitively_unique(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->postJson('/api/tags', ['name' => 'LLM'])
@@ -189,7 +168,7 @@ class CategoryTagTest extends TestCase
 
     public function test_non_owner_cannot_update_or_delete_tag(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $tag = Tag::firstWhere('name', 'llm');
 
         $this->withHeaders($this->statefulHeaders())
@@ -203,7 +182,7 @@ class CategoryTagTest extends TestCase
 
     public function test_owner_can_rename_tag(): void
     {
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
         $tag = Tag::firstWhere('name', 'llm');
 
         $this->withHeaders($this->statefulHeaders())
@@ -214,7 +193,7 @@ class CategoryTagTest extends TestCase
 
     public function test_owner_can_delete_tag(): void
     {
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
         $tag = Tag::firstWhere('name', 'search');
 
         $this->withHeaders($this->statefulHeaders())

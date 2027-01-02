@@ -21,27 +21,6 @@ class ToolImageTest extends TestCase
         $this->seed();
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private function statefulHeaders(): array
-    {
-        return [
-            'Accept' => 'application/json',
-            'Referer' => 'http://localhost',
-        ];
-    }
-
-    private function loginAs(string $email): void
-    {
-        $this->withHeaders($this->statefulHeaders())
-            ->postJson('/api/login', [
-                'email' => $email,
-                'password' => 'password',
-            ])
-            ->assertOk();
-    }
-
     private function pngChunk(string $type, string $data): string
     {
         return pack('N', strlen($data)).$type.$data.pack('N', crc32($type.$data));
@@ -76,7 +55,7 @@ class ToolImageTest extends TestCase
     public function test_author_can_upload_image_to_own_tool(): void
     {
         Storage::fake('public');
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $tool = Tool::firstWhere('name', 'Midjourney');
         $elenaId = User::where('email', 'elena@frontend.local')->value('id');
 
@@ -111,7 +90,7 @@ class ToolImageTest extends TestCase
     public function test_upload_requires_an_image_file(): void
     {
         Storage::fake('public');
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $tool = Tool::firstWhere('name', 'Midjourney');
 
         $this->withHeaders($this->statefulHeaders())
@@ -123,7 +102,7 @@ class ToolImageTest extends TestCase
     public function test_svg_upload_is_rejected(): void
     {
         Storage::fake('public');
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $tool = Tool::firstWhere('name', 'Midjourney');
 
         $this->withHeaders($this->statefulHeaders())
@@ -140,7 +119,7 @@ class ToolImageTest extends TestCase
     public function test_oversized_image_is_rejected(): void
     {
         Storage::fake('public');
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $tool = Tool::firstWhere('name', 'Midjourney');
 
         $this->withHeaders($this->statefulHeaders())
@@ -155,7 +134,7 @@ class ToolImageTest extends TestCase
     public function test_sixth_image_is_rejected(): void
     {
         Storage::fake('public');
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $tool = Tool::firstWhere('name', 'Midjourney');
         ToolImage::factory()->count(5)->create(['tool_id' => $tool->id]);
 
@@ -170,7 +149,7 @@ class ToolImageTest extends TestCase
     public function test_non_owner_upload_to_approved_tool_resets_it_to_pending(): void
     {
         Storage::fake('public');
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $copilot = Tool::firstWhere('name', 'GitHub Copilot');
 
         $this->withHeaders($this->statefulHeaders())
@@ -183,7 +162,7 @@ class ToolImageTest extends TestCase
     public function test_owner_upload_keeps_tool_approved(): void
     {
         Storage::fake('public');
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
         $chatgpt = Tool::firstWhere('name', 'ChatGPT');
 
         $this->withHeaders($this->statefulHeaders())
@@ -196,7 +175,7 @@ class ToolImageTest extends TestCase
     public function test_non_author_non_owner_cannot_upload_image(): void
     {
         Storage::fake('public');
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $chatgpt = Tool::firstWhere('name', 'ChatGPT');
 
         $this->withHeaders($this->statefulHeaders())
@@ -209,7 +188,7 @@ class ToolImageTest extends TestCase
     public function test_upload_to_another_users_pending_tool_returns_404(): void
     {
         Storage::fake('public');
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $cursor = Tool::firstWhere('name', 'Cursor');
 
         $this->withHeaders($this->statefulHeaders())
@@ -220,7 +199,7 @@ class ToolImageTest extends TestCase
     public function test_author_can_delete_image_and_file_is_removed(): void
     {
         Storage::fake('public');
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $tool = Tool::firstWhere('name', 'Midjourney');
         $image = $tool->images()->create([
             'path' => 'tools/existing.jpg',
@@ -248,7 +227,7 @@ class ToolImageTest extends TestCase
     public function test_owner_can_delete_any_image(): void
     {
         Storage::fake('public');
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
         $chatgpt = Tool::firstWhere('name', 'ChatGPT');
         $image = $chatgpt->images()->create([
             'path' => 'tools/petar.jpg',
@@ -268,7 +247,7 @@ class ToolImageTest extends TestCase
     public function test_non_author_non_owner_cannot_delete_image(): void
     {
         Storage::fake('public');
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $chatgpt = Tool::firstWhere('name', 'ChatGPT');
         $image = $chatgpt->images()->create([
             'path' => 'tools/petar.jpg',
@@ -286,7 +265,7 @@ class ToolImageTest extends TestCase
     public function test_image_of_another_tool_returns_404(): void
     {
         Storage::fake('public');
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $midjourney = Tool::firstWhere('name', 'Midjourney');
         $chatgpt = Tool::firstWhere('name', 'ChatGPT');
         $image = $chatgpt->images()->create([

@@ -53,6 +53,16 @@ class AuthController extends Controller
             ], 403);
         }
 
+        if (config('two_factor.required')) {
+            $request->session()->regenerate();
+
+            return response()->json([
+                'message' => 'Two-factor authentication setup is required.',
+                'two_factor_required' => true,
+                'two_factor_method' => null,
+            ], 403);
+        }
+
         $request->session()->regenerate();
 
         $this->auditLogger->log('login', $user, ip: $request->ip());

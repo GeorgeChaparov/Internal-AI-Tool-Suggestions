@@ -22,27 +22,6 @@ class ToolCrudTest extends TestCase
     }
 
     /**
-     * @return array<string, string>
-     */
-    private function statefulHeaders(): array
-    {
-        return [
-            'Accept' => 'application/json',
-            'Referer' => 'http://localhost',
-        ];
-    }
-
-    private function loginAs(string $email): void
-    {
-        $this->withHeaders($this->statefulHeaders())
-            ->postJson('/api/login', [
-                'email' => $email,
-                'password' => 'password',
-            ])
-            ->assertOk();
-    }
-
-    /**
      * @return array<string, mixed>
      */
     private function toolPayload(array $overrides = []): array
@@ -65,7 +44,7 @@ class ToolCrudTest extends TestCase
 
     public function test_any_logged_in_user_can_add_a_tool(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
 
         $payload = $this->toolPayload([
             'examples' => 'Sample run.',
@@ -104,7 +83,7 @@ class ToolCrudTest extends TestCase
 
     public function test_owner_tool_is_approved_immediately(): void
     {
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->postJson('/api/tools', $this->toolPayload())
@@ -114,7 +93,7 @@ class ToolCrudTest extends TestCase
 
     public function test_status_and_author_cannot_be_taken_from_input(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->postJson('/api/tools', $this->toolPayload([
@@ -133,7 +112,7 @@ class ToolCrudTest extends TestCase
 
     public function test_tool_requires_name_url_description_usage_category_and_role(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->postJson('/api/tools', [])
@@ -153,7 +132,7 @@ class ToolCrudTest extends TestCase
 
     public function test_tool_urls_must_be_http_or_https(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->postJson('/api/tools', $this->toolPayload(['url' => 'ftp://example.com']))
@@ -168,7 +147,7 @@ class ToolCrudTest extends TestCase
 
     public function test_author_can_view_edit_and_delete_own_pending_tool(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $tool = Tool::firstWhere('name', 'Midjourney');
 
         $this->withHeaders($this->statefulHeaders())
@@ -190,7 +169,7 @@ class ToolCrudTest extends TestCase
 
     public function test_owner_can_edit_and_delete_any_tool(): void
     {
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
         $tool = Tool::firstWhere('name', 'Cursor');
 
         $this->withHeaders($this->statefulHeaders())
@@ -209,7 +188,7 @@ class ToolCrudTest extends TestCase
 
     public function test_non_author_non_owner_cannot_edit_or_delete_tool(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $tool = Tool::firstWhere('name', 'ChatGPT');
 
         $this->withHeaders($this->statefulHeaders())
@@ -226,7 +205,7 @@ class ToolCrudTest extends TestCase
         $cursor = Tool::firstWhere('name', 'Cursor');
         $perplexity = Tool::firstWhere('name', 'Perplexity');
 
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->getJson("/api/tools/{$cursor->id}")
@@ -252,7 +231,7 @@ class ToolCrudTest extends TestCase
         $cursor = Tool::firstWhere('name', 'Cursor');
         $perplexity = Tool::firstWhere('name', 'Perplexity');
 
-        $this->loginAs('petar@backend.local');
+        $this->loginAs('petar@backend.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->getJson("/api/tools/{$cursor->id}")
@@ -265,7 +244,7 @@ class ToolCrudTest extends TestCase
 
     public function test_owner_sees_all_statuses(): void
     {
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->getJson('/api/tools')
@@ -276,7 +255,7 @@ class ToolCrudTest extends TestCase
 
     public function test_editing_approved_tool_by_non_owner_resets_it_to_pending(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $copilot = Tool::firstWhere('name', 'GitHub Copilot');
 
         $this->withHeaders($this->statefulHeaders())
@@ -289,7 +268,7 @@ class ToolCrudTest extends TestCase
 
     public function test_owner_editing_approved_tool_keeps_it_approved(): void
     {
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
         $chatgpt = Tool::firstWhere('name', 'ChatGPT');
 
         $this->withHeaders($this->statefulHeaders())
@@ -300,7 +279,7 @@ class ToolCrudTest extends TestCase
 
     public function test_filters_return_expected_tools(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->getJson('/api/tools?search=ChatGPT')
@@ -332,7 +311,7 @@ class ToolCrudTest extends TestCase
 
     public function test_pagination_returns_pages(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
 
         Tool::factory()->count(6)->create(['created_by' => User::where('email', 'elena@frontend.local')->value('id')]);
 
@@ -351,7 +330,7 @@ class ToolCrudTest extends TestCase
 
     public function test_update_replaces_links(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->postJson('/api/tools', $this->toolPayload([
@@ -382,7 +361,7 @@ class ToolCrudTest extends TestCase
 
     public function test_tool_create_update_and_delete_are_audited(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->postJson('/api/tools', $this->toolPayload())

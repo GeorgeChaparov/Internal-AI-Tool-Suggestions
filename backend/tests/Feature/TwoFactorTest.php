@@ -2,12 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Mail\TwoFactorCode;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Testing\TestResponse;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
@@ -24,27 +22,6 @@ class TwoFactorTest extends TestCase
         Mail::fake();
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private function statefulHeaders(): array
-    {
-        return [
-            'Accept' => 'application/json',
-            'Referer' => 'http://localhost',
-        ];
-    }
-
-    private function userByEmail(string $email): User
-    {
-        return User::where('email', $email)->sole();
-    }
-
-    private function enableEmail(User $user): void
-    {
-        $user->update(['two_factor_method' => 'email']);
-    }
-
     private function enableTotp(User $user): string
     {
         $secret = (new Google2FA)->generateSecretKey();
@@ -52,23 +29,6 @@ class TwoFactorTest extends TestCase
         $user->update(['two_factor_method' => 'totp', 'two_factor_secret' => $secret]);
 
         return $secret;
-    }
-
-    private function lastEmailCode(): string
-    {
-        return Mail::sent(TwoFactorCode::class)->last()->code;
-    }
-
-    private function loginAs(string $email, string $password = 'password'): TestResponse
-    {
-        // A previous auth:sanctum request sets the default guard to the sanctum
-        // RequestGuard (Authenticate middleware calls shouldUse). Reset to the web
-        // guard so Auth::attempt works on the shared test app instance.
-        $this->app['auth']->forgetGuards();
-        $this->app['auth']->shouldUse('web');
-
-        return $this->withHeaders($this->statefulHeaders())
-            ->postJson('/api/login', ['email' => $email, 'password' => $password]);
     }
 
     private function completeEmailChallenge(string $email): void

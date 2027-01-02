@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Http\Controllers\Concerns\InteractsWithToolQueries;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\RejectToolRequest;
 use App\Http\Resources\ToolResource;
@@ -14,7 +15,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ToolController extends Controller
 {
-    private const PER_PAGE = 12;
+    use InteractsWithToolQueries;
 
     public function __construct(
         private readonly AuditLogger $auditLogger,
@@ -31,11 +32,7 @@ class ToolController extends Controller
             'status' => ['nullable', 'in:pending,approved,rejected'],
         ]);
 
-        $tools = Tool::query()
-            ->visibleTo($request->user())
-            ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->where('name', 'like', "%{$search}%"))
-            ->when($filters['role'] ?? null, fn (Builder $query, string $role) => $query->whereHas('roles', fn (Builder $query) => $query->where('name', $role)))
-            ->when($filters['category'] ?? null, fn (Builder $query, int $category) => $query->whereHas('categories', fn (Builder $query) => $query->whereKey($category)))
+        $tools = $this->toolIndexQuery($request->user(), $filters)
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
             ->with(['categories', 'tags', 'roles', 'links', 'images', 'creator'])
             ->orderByDesc('created_at')
@@ -80,10 +77,5 @@ class ToolController extends Controller
         $this->auditLogger->log('tool_rejected', $user, $tool, ['status' => 'rejected', 'reason' => $reason], $request->ip());
 
         return ToolResource::make($this->loadRelations($tool));
-    }
-
-    private function loadRelations(Tool $tool): Tool
-    {
-        return $tool->load(['categories', 'tags', 'roles', 'links', 'images', 'creator']);
     }
 }

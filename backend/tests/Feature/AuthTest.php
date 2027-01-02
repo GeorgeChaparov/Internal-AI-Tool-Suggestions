@@ -17,17 +17,6 @@ class AuthTest extends TestCase
         $this->seed();
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private function statefulHeaders(): array
-    {
-        return [
-            'Accept' => 'application/json',
-            'Referer' => 'http://localhost',
-        ];
-    }
-
     public function test_user_can_log_in_and_get_current_user(): void
     {
         $this->withHeaders($this->statefulHeaders())

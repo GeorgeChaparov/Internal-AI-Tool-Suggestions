@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Mail\TwoFactorCode;
 use App\Models\AuditLog;
 use App\Models\Role;
 use App\Models\User;
@@ -24,47 +23,9 @@ class UserManagementTest extends TestCase
         Mail::fake();
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private function statefulHeaders(): array
-    {
-        return [
-            'Accept' => 'application/json',
-            'Referer' => 'http://localhost',
-        ];
-    }
-
-    private function userByEmail(string $email): User
-    {
-        return User::where('email', $email)->sole();
-    }
-
-    private function loginAs(string $email, string $password = 'password'): TestResponse
-    {
-        // A previous auth:sanctum request sets the default guard to the sanctum
-        // RequestGuard (Authenticate middleware calls shouldUse). Reset to the web
-        // guard so Auth::attempt works on the shared test app instance.
-        $this->app['auth']->forgetGuards();
-        $this->app['auth']->shouldUse('web');
-
-        return $this->withHeaders($this->statefulHeaders())
-            ->postJson('/api/login', ['email' => $email, 'password' => $password]);
-    }
-
     private function loginAsOwner(): TestResponse
     {
         return $this->loginAs('ivan@admin.local')->assertOk();
-    }
-
-    private function enableEmailTwoFactor(User $user): void
-    {
-        $user->update(['two_factor_method' => 'email']);
-    }
-
-    private function lastEmailCode(): string
-    {
-        return Mail::sent(TwoFactorCode::class)->last()->code;
     }
 
     public function test_guest_cannot_access_admin_user_endpoints(): void
@@ -416,7 +377,7 @@ class UserManagementTest extends TestCase
     {
         $owner = $this->userByEmail('ivan@admin.local');
         $target = $this->userByEmail('elena@frontend.local');
-        $this->enableEmailTwoFactor($target);
+        $this->enableEmail($target);
 
         $this->loginAsOwner();
 
@@ -442,7 +403,7 @@ class UserManagementTest extends TestCase
     public function test_two_factor_verify_rejects_deactivated_pending_user(): void
     {
         $target = $this->userByEmail('elena@frontend.local');
-        $this->enableEmailTwoFactor($target);
+        $this->enableEmail($target);
 
         $this->loginAs('elena@frontend.local')->assertStatus(403);
 

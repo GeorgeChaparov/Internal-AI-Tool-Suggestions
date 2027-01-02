@@ -18,27 +18,6 @@ class ProfileTest extends TestCase
         $this->seed();
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private function statefulHeaders(): array
-    {
-        return [
-            'Accept' => 'application/json',
-            'Referer' => 'http://localhost',
-        ];
-    }
-
-    private function loginAs(string $email): void
-    {
-        $this->withHeaders($this->statefulHeaders())
-            ->postJson('/api/login', [
-                'email' => $email,
-                'password' => 'password',
-            ])
-            ->assertOk();
-    }
-
     public function test_guest_cannot_fetch_profile_tools(): void
     {
         $this->withHeaders($this->statefulHeaders())
@@ -68,7 +47,7 @@ class ProfileTest extends TestCase
             'status' => 'approved',
         ]);
 
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
 
         $response = $this->withHeaders($this->statefulHeaders())
             ->getJson('/api/profile/tools')

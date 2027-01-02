@@ -18,17 +18,6 @@ class RoleAndAuditTest extends TestCase
         $this->seed();
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private function statefulHeaders(): array
-    {
-        return [
-            'Accept' => 'application/json',
-            'Referer' => 'http://localhost',
-        ];
-    }
-
     private function defineOwnerRoute(): void
     {
         Route::middleware(['auth:sanctum', 'role:owner'])

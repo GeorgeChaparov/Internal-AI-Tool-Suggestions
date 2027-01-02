@@ -20,7 +20,7 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,
 Route::post('/2fa/verify', [TwoFactorController::class, 'verify'])->middleware('throttle:10,1,verify');
 Route::post('/2fa/resend', [TwoFactorController::class, 'resend'])->middleware('throttle:3,1,resend');
 
-Route::middleware(['auth:sanctum', 'active'])->group(function () {
+Route::middleware(['auth:sanctum', 'active', 'twofactor'])->group(function () {
     Route::get('/user', [AuthController::class, 'user']);
     Route::get('/profile/tools', [ProfileController::class, 'tools']);
     Route::post('/logout', [AuthController::class, 'logout']);

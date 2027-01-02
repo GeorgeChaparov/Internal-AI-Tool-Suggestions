@@ -18,20 +18,34 @@ class StoreCategoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => [
-                'required',
-                'string',
-                'max:255',
-                function ($attribute, $value, $fail): void {
-                    if (! is_string($value)) {
-                        return;
-                    }
+            'name' => $this->uniqueNameRule(),
+        ];
+    }
 
-                    if (Category::whereRaw('LOWER(name) = ?', [mb_strtolower($value)])->exists()) {
-                        $fail('The name has already been taken.');
-                    }
-                },
-            ],
+    /**
+     * @return array<int, mixed>
+     */
+    protected function uniqueNameRule(mixed $exceptId = null): array
+    {
+        return [
+            'required',
+            'string',
+            'max:255',
+            function ($attribute, $value, $fail) use ($exceptId): void {
+                if (! is_string($value)) {
+                    return;
+                }
+
+                $query = Category::whereRaw('LOWER(name) = ?', [mb_strtolower($value)]);
+
+                if ($exceptId !== null) {
+                    $query->whereKeyNot($exceptId);
+                }
+
+                if ($query->exists()) {
+                    $fail('The name has already been taken.');
+                }
+            },
         ];
     }
 }

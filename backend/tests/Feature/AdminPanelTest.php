@@ -20,27 +20,6 @@ class AdminPanelTest extends TestCase
     }
 
     /**
-     * @return array<string, string>
-     */
-    private function statefulHeaders(): array
-    {
-        return [
-            'Accept' => 'application/json',
-            'Referer' => 'http://localhost',
-        ];
-    }
-
-    private function loginAs(string $email): void
-    {
-        $this->withHeaders($this->statefulHeaders())
-            ->postJson('/api/login', [
-                'email' => $email,
-                'password' => 'password',
-            ])
-            ->assertOk();
-    }
-
-    /**
      * @return array<string, int>
      */
     private function dashboardCounts(): array
@@ -67,7 +46,7 @@ class AdminPanelTest extends TestCase
 
     public function test_non_owner_gets_403_on_admin_endpoints(): void
     {
-        $this->loginAs('elena@frontend.local');
+        $this->loginAs('elena@frontend.local')->assertOk();
         $tool = Tool::firstWhere('name', 'Midjourney');
 
         $this->withHeaders($this->statefulHeaders())->getJson('/api/admin/tools')->assertForbidden();
@@ -78,7 +57,7 @@ class AdminPanelTest extends TestCase
 
     public function test_owner_lists_admin_tools_with_filters(): void
     {
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->getJson('/api/admin/tools?status=pending')
@@ -105,7 +84,7 @@ class AdminPanelTest extends TestCase
 
     public function test_approve_changes_status_and_counts_immediately(): void
     {
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
         $tool = Tool::firstWhere('name', 'Midjourney');
         $ownerId = User::where('email', 'ivan@admin.local')->value('id');
 
@@ -131,7 +110,7 @@ class AdminPanelTest extends TestCase
 
     public function test_reject_requires_a_reason(): void
     {
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
         $tool = Tool::firstWhere('name', 'Cursor');
 
         $this->withHeaders($this->statefulHeaders())
@@ -142,7 +121,7 @@ class AdminPanelTest extends TestCase
 
     public function test_reject_changes_status_reason_and_counts_immediately(): void
     {
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
         $tool = Tool::firstWhere('name', 'Midjourney');
 
         $before = $this->dashboardCounts();
@@ -167,7 +146,7 @@ class AdminPanelTest extends TestCase
 
     public function test_delete_changes_counts_immediately(): void
     {
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
         $tool = Tool::firstWhere('name', 'ChatGPT');
 
         $before = $this->dashboardCounts();
@@ -184,7 +163,7 @@ class AdminPanelTest extends TestCase
 
     public function test_approve_and_reject_are_audited_and_visible_in_audit_logs(): void
     {
-        $this->loginAs('ivan@admin.local');
+        $this->loginAs('ivan@admin.local')->assertOk();
         $midjourney = Tool::firstWhere('name', 'Midjourney');
         $cursor = Tool::firstWhere('name', 'Cursor');
 
@@ -217,7 +196,7 @@ class AdminPanelTest extends TestCase
     public function test_author_sees_rejection_reason_of_own_rejected_tool(): void
     {
         $perplexity = Tool::firstWhere('name', 'Perplexity');
-        $this->loginAs('petar@backend.local');
+        $this->loginAs('petar@backend.local')->assertOk();
 
         $this->withHeaders($this->statefulHeaders())
             ->getJson("/api/tools/{$perplexity->id}")
