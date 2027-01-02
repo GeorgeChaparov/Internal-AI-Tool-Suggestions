@@ -145,6 +145,55 @@ class ToolCrudTest extends TestCase
             ->assertJsonValidationErrors('docs_url');
     }
 
+    public function test_tool_urls_must_have_a_host_and_no_spaces_or_control_characters(): void
+    {
+        $this->loginAs('elena@frontend.local')->assertOk();
+
+        $this->withHeaders($this->statefulHeaders())
+            ->postJson('/api/tools', $this->toolPayload(['url' => 'https://']))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('url');
+
+        $this->withHeaders($this->statefulHeaders())
+            ->postJson('/api/tools', $this->toolPayload(['url' => 'https://exa mple.com']))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('url');
+
+        $this->withHeaders($this->statefulHeaders())
+            ->postJson('/api/tools', $this->toolPayload(['url' => "https://exa\nple.com"]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('url');
+
+        $this->withHeaders($this->statefulHeaders())
+            ->postJson('/api/tools', $this->toolPayload([
+                'links' => [['type' => 'docs', 'url' => 'ftp://example.com']],
+            ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('links.0.url');
+    }
+
+    public function test_tool_description_and_examples_are_capped_at_2500_characters(): void
+    {
+        $this->loginAs('elena@frontend.local')->assertOk();
+
+        $this->withHeaders($this->statefulHeaders())
+            ->postJson('/api/tools', $this->toolPayload(['description' => str_repeat('a', 2501)]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('description');
+
+        $this->withHeaders($this->statefulHeaders())
+            ->postJson('/api/tools', $this->toolPayload(['examples' => str_repeat('a', 2501)]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('examples');
+
+        $this->withHeaders($this->statefulHeaders())
+            ->postJson('/api/tools', $this->toolPayload([
+                'description' => str_repeat('a', 2500),
+                'examples' => str_repeat('b', 2500),
+            ]))
+            ->assertCreated();
+    }
+
     public function test_author_can_view_edit_and_delete_own_pending_tool(): void
     {
         $this->loginAs('elena@frontend.local')->assertOk();

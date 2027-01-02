@@ -32,6 +32,10 @@ const DIFFICULTIES = ["beginner", "intermediate", "advanced"]
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"]
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024
 const MAX_IMAGES = 5
+const MAX_NAME_LENGTH = 255
+const MAX_URL_LENGTH = 2048
+const MAX_TEXT_LENGTH = 2500
+const MAX_LINK_LABEL_LENGTH = 255
 
 const GROUP_LABEL =
   "font-console text-xs uppercase tracking-wider text-muted-foreground"
@@ -68,6 +72,30 @@ function fieldError(
     if (field.startsWith(`${key}.`) || field.startsWith(`${key}[`)) {
       return messages[0]
     }
+  }
+  return undefined
+}
+
+function urlErrorMessage(value: string, field: string): string | undefined {
+  const trimmed = value.trim()
+  if (trimmed === "") return undefined
+  if (trimmed.length > MAX_URL_LENGTH) {
+    return `The ${field} may not be greater than ${MAX_URL_LENGTH} characters.`
+  }
+  if (/[\x00-\x20\x7f]/.test(trimmed)) {
+    return `The ${field} must not contain spaces or control characters.`
+  }
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    return `The ${field} must be a valid http or https URL.`
+  }
+  if (
+    (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+    parsed.hostname === ""
+  ) {
+    return `The ${field} must be a valid http or https URL.`
   }
   return undefined
 }
@@ -338,6 +366,77 @@ export function ToolForm({ tool, onSaved, onCancel }: ToolFormProps) {
     }
   }
 
+  function collectFieldErrors(): Record<string, string[]> {
+    const errors: Record<string, string[]> = {}
+    const setError = (field: string, message: string): void => {
+      if (!errors[field]) errors[field] = [message]
+    }
+
+    const trimmedName = name.trim()
+    if (trimmedName === "") {
+      setError("name", "The name field is required.")
+    } else if (trimmedName.length > MAX_NAME_LENGTH) {
+      setError(
+        "name",
+        `The name may not be greater than ${MAX_NAME_LENGTH} characters.`
+      )
+    }
+
+    const trimmedUrl = url.trim()
+    if (trimmedUrl === "") {
+      setError("url", "The url field is required.")
+    } else {
+      const message = urlErrorMessage(trimmedUrl, "url")
+      if (message) setError("url", message)
+    }
+
+    const docsUrlMessage = urlErrorMessage(docsUrl, "documentation URL")
+    if (docsUrlMessage) setError("docs_url", docsUrlMessage)
+
+    const trimmedDescription = description.trim()
+    if (trimmedDescription === "") {
+      setError("description", "The description field is required.")
+    } else if (trimmedDescription.length > MAX_TEXT_LENGTH) {
+      setError(
+        "description",
+        `The description may not be greater than ${MAX_TEXT_LENGTH} characters.`
+      )
+    }
+
+    if (usage.trim() === "") {
+      setError("usage", "The usage field is required.")
+    }
+
+    if (examples.trim().length > MAX_TEXT_LENGTH) {
+      setError(
+        "examples",
+        `The examples may not be greater than ${MAX_TEXT_LENGTH} characters.`
+      )
+    }
+
+    if (categoryIds.length === 0) {
+      setError("categories", "The categories field is required.")
+    }
+
+    if (roleIds.length === 0) {
+      setError("roles", "The roles field is required.")
+    }
+
+    links.forEach((link, index) => {
+      if (link.url.trim() === "") return
+      const message = urlErrorMessage(link.url, `link ${index + 1} URL`)
+      if (message) setError(`links.${index}.url`, message)
+      if (link.label.trim().length > MAX_LINK_LABEL_LENGTH) {
+        setError(
+          `links.${index}.label`,
+          `The link label may not be greater than ${MAX_LINK_LABEL_LENGTH} characters.`
+        )
+      }
+    })
+
+    return errors
+  }
+
   async function uploadNewImages(toolId: number): Promise<string | null> {
     for (const image of newImages) {
       try {
@@ -351,8 +450,12 @@ export function ToolForm({ tool, onSaved, onCancel }: ToolFormProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const validationErrors = collectFieldErrors()
+    setFieldErrors(validationErrors)
+    if (Object.keys(validationErrors).length > 0) {
+      return
+    }
     setSubmitting(true)
-    setFieldErrors({})
     try {
       const payload = buildPayload()
       let saved: Tool
@@ -433,7 +536,8 @@ export function ToolForm({ tool, onSaved, onCancel }: ToolFormProps) {
           <Label htmlFor="tool-url">URL</Label>
           <Input
             id="tool-url"
-            type="url"
+            type="text"
+            inputMode="url"
             value={url}
             onChange={(event) => setUrl(event.target.value)}
             placeholder="https://..."
@@ -563,7 +667,8 @@ export function ToolForm({ tool, onSaved, onCancel }: ToolFormProps) {
           <Label htmlFor="tool-docs-url">Documentation URL</Label>
           <Input
             id="tool-docs-url"
-            type="url"
+            type="text"
+            inputMode="url"
             value={docsUrl}
             onChange={(event) => setDocsUrl(event.target.value)}
             placeholder="https://... (optional)"
@@ -624,6 +729,7 @@ export function ToolForm({ tool, onSaved, onCancel }: ToolFormProps) {
                 onChange={(event) => updateLink(index, { url: event.target.value })}
                 placeholder="https://..."
                 className="min-w-40 flex-1"
+                inputMode="url"
                 aria-label="Link URL"
               />
               <Input
