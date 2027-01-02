@@ -377,8 +377,10 @@ export async function apiAdminTools(
   return request<Paginated<Tool>>(`/admin/tools${query ? `?${query}` : ""}`)
 }
 
-export interface AdminToolFilterOptions extends ToolFilterOptions {
+export interface AdminToolFilterOptions {
   statuses: string[]
+  roles: string[]
+  categories: number[]
 }
 
 export async function apiAdminToolFilterOptions(

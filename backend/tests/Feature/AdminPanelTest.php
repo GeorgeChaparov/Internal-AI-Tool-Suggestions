@@ -113,6 +113,10 @@ class AdminPanelTest extends TestCase
             ->getJson('/api/admin/tools?sort=oldest')
             ->assertOk()
             ->assertJsonPath('data.0.id', $oldest->id);
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/admin/tools?sort=nope')
+            ->assertStatus(422);
     }
 
     public function test_approve_changes_status_and_counts_immediately(): void

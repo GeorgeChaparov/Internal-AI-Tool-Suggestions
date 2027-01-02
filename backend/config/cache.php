@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Category;
+use App\Models\Role;
+use App\Models\Tag;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 
@@ -136,6 +138,8 @@ return [
     'serializable_classes' => [
         Collection::class,
         Category::class,
+        Role::class,
+        Tag::class,
     ],
 
 ];

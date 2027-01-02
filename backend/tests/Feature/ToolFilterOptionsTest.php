@@ -48,6 +48,29 @@ class ToolFilterOptionsTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_filter_options_reject_invalid_filters(): void
+    {
+        $this->loginAs('elena@frontend.local')->assertOk();
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/tools/filter-options?role=nope')
+            ->assertStatus(422);
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/tools/filter-options?category=999999')
+            ->assertStatus(422);
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/tools/filter-options?tags[]=999999')
+            ->assertStatus(422);
+
+        $this->loginAs('ivan@admin.local')->assertOk();
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/admin/tools/filter-options?status=nope')
+            ->assertStatus(422);
+    }
+
     public function test_non_owner_filter_options_only_include_visible_tools(): void
     {
         $this->loginAs('elena@frontend.local')->assertOk();

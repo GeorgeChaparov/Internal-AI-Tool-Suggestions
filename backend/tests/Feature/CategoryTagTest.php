@@ -309,4 +309,13 @@ class CategoryTagTest extends TestCase
 
         $this->assertDatabaseMissing('tags', ['id' => $tag->id]);
     }
+
+    public function test_cached_models_are_in_the_serializable_classes_allowlist(): void
+    {
+        $serializable = config('cache.serializable_classes');
+
+        $this->assertContains(Category::class, $serializable);
+        $this->assertContains(Role::class, $serializable);
+        $this->assertContains(Tag::class, $serializable);
+    }
 }
