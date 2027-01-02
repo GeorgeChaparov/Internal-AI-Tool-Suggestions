@@ -17,8 +17,9 @@ Internal platform where company teams add, categorize, recommend and find AI too
 4. [Roles and permissions](#roles-and-permissions)
 5. [API reference](#api-reference)
 6. [Development and checks](#development-and-checks)
-7. [Troubleshooting](#troubleshooting)
-8. [How AI was used](#how-ai-was-used)
+7. [Error pages](#error-pages)
+8. [Troubleshooting](#troubleshooting)
+9. [How AI was used](#how-ai-was-used)
 
 ## Installation and running with Docker
 
@@ -167,6 +168,23 @@ docker compose exec node npm run build
 
 Together these are the full check for the project.
 
+## Error pages
+
+The app ships styled error pages for common HTTP errors, each visually distinct but consistent with the app design:
+
+| Route | Error |
+|---|---|
+| `/error/401` | Unauthorized |
+| `/error/403` | Forbidden |
+| `/error/500` (also unhandled UI crashes) | Internal Server Error |
+| `/error/502` | Bad Gateway |
+| `/error/503` | Service Unavailable |
+| `/error/[code]` (e.g. `/error/504`) | Generic error page |
+
+Unknown routes render the app's not-found page (`frontend/app/not-found.tsx`); there is no `/error/404` route.
+
+Nginx intercepts `500`, `502`, `503` and `504` responses from the app and serves the matching styled page while preserving the original status code. The mapping lives in `docker/nginx/default.conf` (`/_err/` internal location).
+
 ## Troubleshooting
 
 ### The site is not reachable at http://localhost:8080
@@ -187,6 +205,6 @@ Re-run `docker compose exec php php artisan migrate:fresh --seed` (deletes all d
 ## How AI was used
 
 - The project was built with an AI coding assistant (Kilo), using a local model (Qwen4-35B-A3B), working task by task from a written plan (`PLAN.md`). The assistant implemented features, wrote tests and ran the checks, while I reviewed decisions, approved scope and tested everything in the browser. `AGENTS.md` and `PLAN.md` were kept in the repository as the shared context for the assistant.
-- `AGENTS.md` and `PLAN.md` were written with the help of Cloude (Sonnet 5.6)
+- `AGENTS.md` and `PLAN.md` were written with the help of Claude (Sonnet 5.6)
 
 The goal was for the development process to be completely free.

@@ -28,10 +28,14 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # No HTTP server runs inside this container (php-fpm only; nginx serves
+    # HTTP and proxies to port 9000), so there is no endpoint to curl here.
+    # The check verifies the fpm socket accepts connections and that Laravel
+    # fully boots (env, config, service providers) via artisan.
     healthcheck:
-      test: ["CMD-SHELL", "timeout 2 bash -c '</dev/tcp/127.0.0.1/9000' || exit 1"]
+      test: ["CMD-SHELL", "timeout 2 bash -c '</dev/tcp/127.0.0.1/9000' && php artisan about --only=environment --no-ansi > /dev/null 2>&1"]
       interval: 10s
-      timeout: 5s
+      timeout: 10s
       retries: 12
       start_period: 60s
 

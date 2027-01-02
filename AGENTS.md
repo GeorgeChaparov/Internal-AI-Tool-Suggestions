@@ -35,9 +35,29 @@ Target layout. Create folders as tasks need them.
 └── frontend/                # no src/ folder
     ├── app/                 # routes
     ├── components/
-    │   └── ui/              # shadcn/ui
-    └── lib/api.ts
+    │   ├── ui/              # shadcn/ui
+    │   └── admin/
+    ├── hooks/
+    └── lib/{api.ts,constants.ts,roles.ts}
 ```
+
+## Shared code — reuse, do not recreate
+Backend:
+- `backend/tests/TestCase.php` — test helpers: `statefulHeaders()`, `loginAs($email, $password)`, `userByEmail()`, `lastEmailCode()`, `enableEmail()`. Feature tests extend it; never copy-paste these again.
+- `backend/app/Http/Controllers/Concerns/InteractsWithToolQueries.php` — shared tool index query/filter building, `loadRelations()`, `PER_PAGE`. Use it in any controller listing tools.
+- `backend/app/Policies/ToolPolicy.php` — the single tool visibility implementation (`view`). Check visibility with `can('view', $tool)` + `abort_unless(..., 404)`, never with an inline query.
+- `backend/config/two_factor.php` — `two_factor.required` (env `TWO_FACTOR_REQUIRED`, default false). When true, `EnsureTwoFactorConfigured` middleware forces 2FA setup before full login.
+- Category/Tag `Update*Request` extend their `Store*Request`; follow that pattern for new resource requests.
+
+Frontend (all under `frontend/`):
+- `lib/api.ts` — the only place API calls are made.
+- `lib/constants.ts` — `READOUT_LABEL`, `SELECT_CLASS_NAME`. Add new shared class/label constants here.
+- `lib/roles.ts` — `formatRole()`; use it for any role name display, never inline `replace(/_/g, " ")`.
+- `hooks/use-auth-guard.ts` — `useAuthGuard()`: redirects to /login when unauthenticated.
+- `hooks/use-fetch-state.ts` — `useFetchState<T>()`: loading/error/data + reload for client fetches.
+- `components/error-layout.tsx` — shared error page layout; all `app/error/*` and `not-found.tsx` compose it.
+- `components/{empty-state,error-state,loading,pagination-controls}.tsx` — shared state/pagination UI.
+- `components/admin/{admin-sub-nav,owner-only-notice}.tsx` — admin panel navigation and owner gating.
 
 ## URLs
 App: http://localhost:8080. Nginx sends `/api`, `/sanctum` and `/storage` to Laravel, the rest to Next.js.

@@ -15,22 +15,7 @@ Two files in the repository root are the shared context for the assistant and mu
 
 ### Agent workflow rules
 
-- Work on one task from `PLAN.md` at a time, respecting its "Depends on" entries.
-- A task is finished only when its "Done when" check passes; show the output.
-- Make one commit per task with a message in the form `T7: tool CRUD API`.
-- Do not change a decision in `PLAN.md` on your own — ask first.
-- Ask before adding a dependency the plan does not name.
-- Tasks marked "review with the planner": stop after the task and wait for review.
-- Run the full check (tests, lint, typecheck, build) inside the containers after every change:
-
-  ```
-  docker compose exec php php artisan test
-  docker compose exec node npm run lint
-  docker compose exec node npx tsc --noEmit
-  docker compose exec node npm run build
-  ```
-
-- Security rules are non-negotiable: permissions enforced in Laravel (not just hidden buttons), every tool query through the `visibleTo(user)` scope, no secrets in logs or responses, no tokens in localStorage, 2FA not bypassable.
+Read `AGENTS.md` for the operating rules (how to work, commands, conventions, security rules, version traps) and `PLAN.md` for the plan. They are the single source of truth; this document does not restate them.
 
 ## Initial prompts for starting a development agent
 
@@ -45,13 +30,9 @@ Read AGENTS.md for the operating rules (stack, conventions, security rules, comm
 and PLAN.md for the full plan and task list.
 
 Find the first task in PLAN.md whose "Done when" check is not yet satisfied, respecting
-the "Depends on" order. Implement only that task, then run the full check:
-  docker compose exec php php artisan test
-  docker compose exec node npm run lint
-  docker compose exec node npx tsc --noEmit
-  docker compose exec node npm run build
-Commit with a message in the form "T<n>: <short description>". Stop if a check fails
-twice and report what you tried. Do not modify PLAN.md decisions.
+the "Depends on" order. Implement only that task, then run the full check defined in
+AGENTS.md (Commands). Commit with a message in the form "T<n>: <short description>".
+Stop if a check fails twice and report what you tried. Do not modify PLAN.md decisions.
 ```
 
 ### Prompt 2: Review and validate an existing change
@@ -75,11 +56,8 @@ Run the full check (tests, lint, typecheck, build) and report any violations or 
 ### Prompt 3: Fix failing tests / checks
 
 ```
-The project checks are failing. Run them inside the containers to see the current state:
-  docker compose exec php php artisan test
-  docker compose exec node npm run lint
-  docker compose exec node npx tsc --noEmit
-  docker compose exec node npm run build
+The project checks are failing. Run the full check defined in AGENTS.md (Commands) inside
+the containers to see the current state.
 
 Read AGENTS.md for conventions and version traps (Laravel middleware registration in
 bootstrap/app.php, Tailwind 4 CSS config, Next.js 16). Fix the failures without changing
