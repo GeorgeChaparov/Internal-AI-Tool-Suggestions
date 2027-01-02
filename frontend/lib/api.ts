@@ -288,6 +288,18 @@ export async function apiCreateTag(name: string): Promise<NamedTerm> {
   return json.data
 }
 
+export async function apiCreateRole(name: string): Promise<NamedTerm> {
+  const json = await request<{ data: NamedTerm }>("/roles", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  })
+  return json.data
+}
+
+export function apiDeleteRole(id: number): Promise<void> {
+  return request<void>(`/roles/${id}`, { method: "DELETE" })
+}
+
 export async function apiUploadToolImage(
   toolId: number,
   file: File

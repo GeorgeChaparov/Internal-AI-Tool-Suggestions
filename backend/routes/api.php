@@ -31,6 +31,8 @@ Route::middleware(['auth:sanctum', 'active', 'twofactor'])->group(function () {
     Route::delete('/2fa', [TwoFactorController::class, 'disable']);
 
     Route::get('/roles', [RoleController::class, 'index']);
+    Route::post('/roles', [RoleController::class, 'store'])->middleware('role:owner');
+    Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->middleware('role:owner');
 
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::post('/categories', [CategoryController::class, 'store']);

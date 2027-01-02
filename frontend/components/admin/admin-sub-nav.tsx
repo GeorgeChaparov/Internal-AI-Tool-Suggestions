@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 const SECTIONS = [
   { href: "/admin", label: "Tools" },
   { href: "/admin/users", label: "Users" },
+  { href: "/admin/roles", label: "Roles" },
   { href: "/admin/audit-logs", label: "Audit log" },
 ]
 
