@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\Role;
 use App\Models\Tag;
 use App\Models\Tool;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,6 +38,56 @@ class CategoryTagTest extends TestCase
             ->assertJsonCount(7, 'data')
             ->assertJsonFragment(['name' => 'owner'])
             ->assertJsonFragment(['name' => 'data_scientist']);
+    }
+
+    public function test_list_create_list_again_shows_the_new_role(): void
+    {
+        $this->loginAs('ivan@admin.local')->assertOk();
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/roles')
+            ->assertOk()
+            ->assertJsonCount(7, 'data');
+
+        $this->assertTrue(Cache::has('roles'));
+
+        $this->withHeaders($this->statefulHeaders())
+            ->postJson('/api/roles', ['name' => 'security'])
+            ->assertCreated()
+            ->assertJsonPath('data.name', 'security');
+
+        $this->assertFalse(Cache::has('roles'));
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/roles')
+            ->assertOk()
+            ->assertJsonCount(8, 'data')
+            ->assertJsonFragment(['name' => 'security']);
+    }
+
+    public function test_role_deletion_invalidates_the_cached_list(): void
+    {
+        $this->loginAs('ivan@admin.local')->assertOk();
+        $role = Role::factory()->create();
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/roles')
+            ->assertOk()
+            ->assertJsonCount(8, 'data');
+
+        $this->assertTrue(Cache::has('roles'));
+
+        $this->withHeaders($this->statefulHeaders())
+            ->deleteJson("/api/roles/{$role->id}")
+            ->assertNoContent();
+
+        $this->assertFalse(Cache::has('roles'));
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/roles')
+            ->assertOk()
+            ->assertJsonCount(7, 'data')
+            ->assertJsonMissing(['name' => $role->name]);
     }
 
     public function test_list_create_list_again_shows_the_new_category(): void
@@ -144,16 +195,72 @@ class CategoryTagTest extends TestCase
             ->assertOk()
             ->assertJsonCount(8, 'data');
 
+        $this->assertTrue(Cache::has('tags'));
+
         $this->withHeaders($this->statefulHeaders())
             ->postJson('/api/tags', ['name' => 'local-first'])
             ->assertCreated()
             ->assertJsonPath('data.name', 'local-first');
+
+        $this->assertFalse(Cache::has('tags'));
 
         $this->withHeaders($this->statefulHeaders())
             ->getJson('/api/tags')
             ->assertOk()
             ->assertJsonCount(9, 'data')
             ->assertJsonFragment(['name' => 'local-first']);
+    }
+
+    public function test_tag_rename_invalidates_the_cached_list(): void
+    {
+        $this->loginAs('ivan@admin.local')->assertOk();
+        $tag = Tag::firstWhere('name', 'llm');
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/tags')
+            ->assertOk()
+            ->assertJsonFragment(['name' => 'llm']);
+
+        $this->assertTrue(Cache::has('tags'));
+
+        $this->withHeaders($this->statefulHeaders())
+            ->patchJson("/api/tags/{$tag->id}", ['name' => 'language-model'])
+            ->assertOk()
+            ->assertJsonPath('data.name', 'language-model');
+
+        $this->assertFalse(Cache::has('tags'));
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/tags')
+            ->assertOk()
+            ->assertJsonCount(8, 'data')
+            ->assertJsonMissing(['name' => 'llm'])
+            ->assertJsonFragment(['name' => 'language-model']);
+    }
+
+    public function test_tag_deletion_invalidates_the_cached_list(): void
+    {
+        $this->loginAs('ivan@admin.local')->assertOk();
+        $tag = Tag::firstWhere('name', 'search');
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/tags')
+            ->assertOk()
+            ->assertJsonCount(8, 'data');
+
+        $this->assertTrue(Cache::has('tags'));
+
+        $this->withHeaders($this->statefulHeaders())
+            ->deleteJson("/api/tags/{$tag->id}")
+            ->assertNoContent();
+
+        $this->assertFalse(Cache::has('tags'));
+
+        $this->withHeaders($this->statefulHeaders())
+            ->getJson('/api/tags')
+            ->assertOk()
+            ->assertJsonCount(7, 'data')
+            ->assertJsonMissing(['name' => 'search']);
     }
 
     public function test_tag_name_is_case_insensitively_unique(): void

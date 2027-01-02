@@ -7,17 +7,27 @@ use App\Http\Requests\Role\StoreRoleRequest;
 use App\Http\Resources\RoleResource;
 use App\Models\Role;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Cache;
 
 class RoleController extends Controller
 {
+    private const CACHE_KEY = 'roles';
+
     public function index(): AnonymousResourceCollection
     {
-        return RoleResource::collection(Role::orderBy('name')->get());
+        $roles = Cache::rememberForever(
+            self::CACHE_KEY,
+            fn () => Role::orderBy('name')->get(),
+        );
+
+        return RoleResource::collection($roles);
     }
 
     public function store(StoreRoleRequest $request): \Illuminate\Http\JsonResponse
     {
         $role = Role::create($request->validated());
+
+        Cache::forget(self::CACHE_KEY);
 
         return RoleResource::make($role)->response()->setStatusCode(201);
     }
@@ -37,6 +47,8 @@ class RoleController extends Controller
         }
 
         $role->delete();
+
+        Cache::forget(self::CACHE_KEY);
 
         return response()->noContent();
     }
